@@ -1,0 +1,18 @@
+{
+  "captured_at": "2026-11-22T17:16:16.196842+00:00",
+  "centre": {
+    "latitude": 48.58,
+    "longitude": 7.75,
+    "radius_km": 25
+  },
+  "in_service_in_radius": 16,
+  "national_in_service": 4213,
+  "sample_stations": {
+    "A053074201": "Le ruisseau le Heulachgraben à Friesenheim",
+    "A060005050": "Le Rhin en Allemagne [Kehl-Kronenhof]"
+  },
+  "with_H_in_last_3h": 13,
+  "with_Q_in_last_3h": 9,
+  "with_both": 9,
+  "with_neither": 3
+}

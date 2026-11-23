@@ -1,0 +1,72 @@
+"""Fetch and assemble the current Hub'Eau observation for one station."""
+
+from __future__ import annotations
+
+import logging
+import time
+from typing import Any
+
+from ...models import HydroMeasurementType, HydroObservation, HydroStation
+from .api import HubeauClient, HubeauError
+from .const import HISTORY_REFRESH, HYDRO_TO_HUBEAU_GRANDEUR
+from .mapper import observation_from_hubeau
+
+_LOGGER = logging.getLogger(__name__)
+
+
+class HubeauObservationFetcher:
+    """Produces the Hub'Eau observation for one hydrometry station and type.
+
+    Each update asks for the newest observation (a tiny request, the primary
+    data). The 27-day hourly history that gives trends and extremes changes
+    slowly, so it is refreshed every few hours and the last one is kept when a
+    refresh fails.
+    """
+
+    def __init__(
+        self,
+        client: HubeauClient,
+        station: HydroStation,
+        measurement_type: HydroMeasurementType,
+    ) -> None:
+        """Initialize the fetcher."""
+        self.client = client
+        self.station = station
+        self.measurement_type = measurement_type
+        self._grandeur = HYDRO_TO_HUBEAU_GRANDEUR[measurement_type]
+        self._history: list[dict[str, Any]] = []
+        self._history_loaded_at: float | None = None
+
+    def _history_is_fresh(self) -> bool:
+        """Return whether the cached history is recent enough."""
+        return (
+            self._history_loaded_at is not None
+            and time.monotonic() - self._history_loaded_at
+            < HISTORY_REFRESH.total_seconds()
+        )
+
+    async def async_update(self) -> HydroObservation:
+        """Fetch and map the latest Hub'Eau observation.
+
+        Raises HubeauError when the newest observation cannot be fetched.
+        """
+        latest = await self.client.async_get_latest(
+            self.station.station_id, self._grandeur
+        )
+
+        if not self._history_is_fresh():
+            try:
+                self._history = await self.client.async_get_history(
+                    self.station.station_id, self._grandeur
+                )
+            except HubeauError as err:
+                _LOGGER.warning(
+                    "Could not refresh the Hub'Eau history of %s (%s): %s",
+                    self.station.station_id,
+                    self.measurement_type.value,
+                    err,
+                )
+            else:
+                self._history_loaded_at = time.monotonic()
+
+        return observation_from_hubeau(self.measurement_type, self._history, latest)

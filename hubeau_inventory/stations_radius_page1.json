@@ -1,0 +1,60 @@
+{
+  "api_version": "2.0.1",
+  "count": 16,
+  "data": [
+    {
+      "code_departement": null,
+      "code_site": "A0600050",
+      "code_station": "A060005050",
+      "latitude_station": 48.563180169,
+      "libelle_commune": null,
+      "libelle_cours_eau": "Le Rhin",
+      "libelle_station": "Le Rhin en Allemagne [Kehl-Kronenhof]",
+      "longitude_station": 7.804630572
+    },
+    {
+      "code_departement": null,
+      "code_site": "A0600050",
+      "code_station": "A060005051",
+      "latitude_station": 48.563180169,
+      "libelle_commune": null,
+      "libelle_cours_eau": "Le Rhin",
+      "libelle_station": "Le Rhin en Allemagne [Kehl-Kronenhof] - Station à pente mère",
+      "longitude_station": 7.804630572
+    },
+    {
+      "code_departement": "67",
+      "code_site": "A0610050",
+      "code_station": "A061005051",
+      "latitude_station": 48.592540377,
+      "libelle_commune": "STRASBOURG",
+      "libelle_cours_eau": "Le Rhin",
+      "libelle_station": "Le Rhin à Strasbourg [sémaphore nord]",
+      "longitude_station": 7.802870979
+    },
+    {
+      "code_departement": "67",
+      "code_site": "A0610050",
+      "code_station": "A061005052",
+      "latitude_station": 48.592540377,
+      "libelle_commune": "STRASBOURG",
+      "libelle_cours_eau": "Le Rhin",
+      "libelle_station": "Le Rhin à Strasbourg [sémaphore nord] - Station à pente fille",
+      "longitude_station": 7.802870979
+    },
+    {
+      "code_departement": "67",
+      "code_site": "A2260320",
+      "code_station": "A226032002",
+      "latitude_station": 48.571809368,
+      "libelle_commune": "STRASBOURG",
+      "libelle_cours_eau": "L'Ill",
+      "libelle_station": "L'Ill à Strasbourg [Montagne Verte]",
+      "longitude_station": 7.724607739
+    }
+  ],
+  "first": "https://hubeau.eaufrance.fr/api/v2/hydrometrie/referentiel/stations?latitude=48.58&longitude=7.75&distance=25&en_service=1&format=json&fields=code_station,code_site,libelle_station,libelle_cours_eau,libelle_commune,code_departement,latitude_station,longitude_station&page=1&size=5",
+  "last": "https://hubeau.eaufrance.fr/api/v2/hydrometrie/referentiel/stations?latitude=48.58&longitude=7.75&distance=25&en_service=1&format=json&fields=code_station,code_site,libelle_station,libelle_cours_eau,libelle_commune,code_departement,latitude_station,longitude_station&page=4&size=5",
+  "next": "https://hubeau.eaufrance.fr/api/v2/hydrometrie/referentiel/stations?latitude=48.58&longitude=7.75&distance=25&en_service=1&format=json&fields=code_station,code_site,libelle_station,libelle_cours_eau,libelle_commune,code_departement,latitude_station,longitude_station&page=2&size=5",
+  "prev": null
+}

@@ -1,0 +1,39 @@
+{
+  "start_older_than_a_month": {
+    "body": {
+      "code": "InvalidRequest",
+      "field_errors": [
+        {
+          "code": "ValidateDateMin",
+          "field": "date_debut_obs",
+          "message": "date can't be < 1 month from now"
+        }
+      ],
+      "message": "Invalid sites request"
+    },
+    "status": 400
+  },
+  "unknown_station_list": {
+    "body": {
+      "api_version": "2.0.1",
+      "count": 0,
+      "data": [],
+      "first": "https://hubeau.eaufrance.fr/api/v2/hydrometrie/referentiel/stations?code_station=ZZZZZZZZZZ&page=1&size=1",
+      "last": null,
+      "next": null,
+      "prev": null
+    },
+    "status": 200
+  },
+  "unknown_station_observations": {
+    "body": {
+      "api_version": "2.0.1",
+      "count": 0,
+      "data": [],
+      "first": "https://hubeau.eaufrance.fr/api/v2/hydrometrie/observations_tr?code_entite=ZZZZZZZZZZ&grandeur_hydro=H&sort=desc&cursor=&size=1",
+      "next": null,
+      "prev": null
+    },
+    "status": 200
+  }
+}

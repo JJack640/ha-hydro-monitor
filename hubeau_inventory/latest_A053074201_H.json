@@ -1,0 +1,15 @@
+{
+  "api_version": "2.0.1",
+  "count": 4262,
+  "data": [
+    {
+      "code_station": "A053074201",
+      "date_obs": "2026-11-22T16:30:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 286.0
+    }
+  ],
+  "first": "https://hubeau.eaufrance.fr/api/v2/hydrometrie/observations_tr?code_entite=A053074201&grandeur_hydro=H&sort=desc&fields=code_station,date_obs,resultat_obs,libelle_qualification_obs&cursor=&size=1",
+  "next": "https://hubeau.eaufrance.fr/api/v2/hydrometrie/observations_tr?code_entite=A053074201&grandeur_hydro=H&sort=desc&fields=code_station,date_obs,resultat_obs,libelle_qualification_obs&cursor=AoJwtPqFgqIDPwpBMDUzMDc0Ml9BMDUzMDc0MjAxX0hfMjAyNi0xMS0yMlQxNjozMDowMA%3D%3D&size=1",
+  "prev": null
+}

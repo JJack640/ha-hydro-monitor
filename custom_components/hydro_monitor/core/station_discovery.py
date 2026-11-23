@@ -118,19 +118,63 @@ class StationDiscoveryService:
         *,
         limit: int = 10,
     ) -> list[HydroStation]:
-        """Return stations whose name matches the query, sorted by distance."""
-        location = await async_get_home_location(self._hass)
+        """Return stations whose name matches the query, sorted by distance.
 
-        all_stations = await self._async_collect(
-            measurement_type,
-            latitude=location.latitude,
-            longitude=location.longitude,
-            limit=None,
+        A provider whose catalog can search by itself is asked to; for the
+        others every station is listed and filtered by name here.
+        """
+        location = await async_get_home_location(self._hass)
+        needle = query.strip().casefold()
+        providers = providers_for(measurement_type)
+
+        async def search_provider(provider) -> list[HydroStation]:
+            catalog = self._catalog(provider.id)
+
+            if hasattr(catalog, "async_search_stations"):
+                return await catalog.async_search_stations(
+                    measurement_type,
+                    query,
+                    latitude=location.latitude,
+                    longitude=location.longitude,
+                    limit=limit,
+                )
+
+            stations = await catalog.async_nearby_stations(
+                measurement_type,
+                latitude=location.latitude,
+                longitude=location.longitude,
+                limit=None,
+            )
+
+            return [
+                station for station in stations if needle in station.name.casefold()
+            ]
+
+        results = await asyncio.gather(
+            *(search_provider(provider) for provider in providers),
+            return_exceptions=True,
         )
 
-        needle = query.strip().casefold()
-        matches = [
-            station for station in all_stations if needle in station.name.casefold()
-        ]
+        stations: list[HydroStation] = []
+        errors: list[ProviderError] = []
 
-        return matches[:limit]
+        for provider, result in zip(providers, results, strict=True):
+            if isinstance(result, ProviderError):
+                _LOGGER.warning(
+                    "Could not search %s stations for %s: %s",
+                    provider.name,
+                    measurement_type.value,
+                    result,
+                )
+                errors.append(result)
+            elif isinstance(result, BaseException):
+                raise result
+            else:
+                stations.extend(result)
+
+        if errors and len(errors) == len(providers):
+            raise errors[0]
+
+        stations.sort(key=_sort_key)
+
+        return stations[:limit]

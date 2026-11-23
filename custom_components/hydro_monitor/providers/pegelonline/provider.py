@@ -51,6 +51,14 @@ def _create_fetcher(
     )
 
 
+# The MNW/MHW status only exists for water levels; a discharge entry would get
+# a permanently unavailable sensor.
+OBSERVATION_SENSOR_KEYS_BY_TYPE = {
+    HydroMeasurementType.WATER_LEVEL: OBSERVATION_SENSOR_KEYS,
+    HydroMeasurementType.DISCHARGE: OBSERVATION_SENSOR_KEYS - {"level_state"},
+}
+
+
 PEGELONLINE_PROVIDER = ProviderDefinition(
     id=PROVIDER_PEGELONLINE,
     name="PEGELONLINE",
@@ -60,4 +68,5 @@ PEGELONLINE_PROVIDER = ProviderDefinition(
     create_catalog=PegelonlineCatalog,
     get_station=_async_get_station,
     create_fetcher=_create_fetcher,
+    observation_sensor_keys_by_type=OBSERVATION_SENSOR_KEYS_BY_TYPE,
 )

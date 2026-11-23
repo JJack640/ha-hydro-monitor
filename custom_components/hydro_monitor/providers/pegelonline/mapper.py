@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import math
 import re
-from bisect import bisect_right
-from datetime import UTC, datetime, timedelta
+from datetime import datetime
 from typing import Any, Final
 
 from ...models import HydroMeasurementType, HydroObservation, HydroStation
+from ..series import as_float as _as_float
+from ..series import observation_from_series, parse_timestamp
 from .const import (
     LICENSE_NAME,
     PEGELONLINE_TIMESERIES_TO_HYDRO,
@@ -31,15 +31,6 @@ _WORD: Final = re.compile(r"[^\W\d_]+|\d+|\W+|_+", re.UNICODE)
 # PEGELONLINE's own wording for the water level against MNW/MHW. Anything
 # else ("unknown", "commented", "out-dated") means there is no usable state.
 _LEVEL_STATES: Final = frozenset({"low", "normal", "high"})
-
-# Trends compare the mean of the last 24 hours with the mean of the 24 hours
-# a day (a week) earlier, not two single readings. Tidal gauges swing by
-# several metres twice a day, so two readings only tell the phase of the tide;
-# daily means hold on to the level. It also matches NIWIS, whose series are
-# daily values. Measured at Hamburg St. Pauli: the spread of the 1-day change
-# halves compared with two single readings.
-_TREND_WINDOW: Final = timedelta(hours=24)
-
 
 def display_name(shortname: str | None, longname: str | None) -> str | None:
     """Return a readable station or waterbody name.
@@ -71,16 +62,6 @@ def display_name(shortname: str | None, longname: str | None) -> str | None:
         return token
 
     return _WORD.sub(convert, name)
-
-
-def _as_float(value: Any) -> float | None:
-    """Convert a value to a finite float."""
-    try:
-        result = float(value)
-    except (TypeError, ValueError):
-        return None
-
-    return result if math.isfinite(result) else None
 
 
 def _timeseries(data: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -150,25 +131,6 @@ def level_state_from_pegelonline(
     return (raw if raw in _LEVEL_STATES else None), raw
 
 
-def _parse_timestamp(value: Any) -> datetime | None:
-    """Parse a PEGELONLINE timestamp into an aware UTC datetime.
-
-    The service writes the local time with its offset (+01:00 / +02:00).
-    """
-    if not isinstance(value, str):
-        return None
-
-    try:
-        parsed = datetime.fromisoformat(value)
-    except ValueError:
-        return None
-
-    if parsed.tzinfo is None:
-        return parsed.replace(tzinfo=UTC)
-
-    return parsed.astimezone(UTC)
-
-
 def observation_from_pegelonline(
     measurement_type: HydroMeasurementType,
     measurements: list[dict[str, Any]],
@@ -176,60 +138,16 @@ def observation_from_pegelonline(
 ) -> HydroObservation:
     """Map the newest valid measurement and calculate trends and extremes.
 
-    The service delivers raw values every 1 to 15 minutes. `value` is the
-    newest one. The trends are the difference between the mean of the last
-    24 hours and the mean of the 24 hours one day (one week) earlier; the
-    extremes are the lowest and highest raw values of the last 30 days.
+    The service delivers raw values every 1 to 15 minutes and writes the local
+    time with its UTC offset. The calculation lives in `providers/series.py`.
     """
-    valid: list[tuple[datetime, float]] = []
+    points: list[tuple[datetime, float]] = []
 
     for item in measurements:
-        timestamp = _parse_timestamp(item.get("timestamp"))
+        timestamp = parse_timestamp(item.get("timestamp"))
         value = _as_float(item.get("value"))
 
         if timestamp is not None and value is not None:
-            valid.append((timestamp, value))
+            points.append((timestamp, value))
 
-    if not valid:
-        return HydroObservation(measurement_type, None, unit, None, sample_count=0)
-
-    valid.sort(key=lambda point: point[0])
-    timestamps = [timestamp for timestamp, _value in valid]
-    values = [value for _timestamp, value in valid]
-    observed_at, value = valid[-1]
-
-    def mean_between(start: datetime, end: datetime) -> float | None:
-        """Return the mean of the values in the window (start, end]."""
-        window = values[bisect_right(timestamps, start) : bisect_right(timestamps, end)]
-
-        return math.fsum(window) / len(window) if window else None
-
-    current_mean = mean_between(observed_at - _TREND_WINDOW, observed_at)
-
-    def change_since(days: int) -> float | None:
-        """Return the change of the 24-hour mean against `days` earlier."""
-        end = observed_at - timedelta(days=days)
-        earlier_mean = mean_between(end - _TREND_WINDOW, end)
-
-        if current_mean is None or earlier_mean is None:
-            return None
-
-        return current_mean - earlier_mean
-
-    window = [
-        candidate
-        for timestamp, candidate in valid
-        if timestamp >= observed_at - timedelta(days=30)
-    ]
-
-    return HydroObservation(
-        measurement_type,
-        value,
-        unit,
-        observed_at,
-        change_1d=change_since(1),
-        change_7d=change_since(7),
-        minimum_30d=min(window),
-        maximum_30d=max(window),
-        sample_count=len(valid),
-    )
+    return observation_from_series(measurement_type, points, unit)

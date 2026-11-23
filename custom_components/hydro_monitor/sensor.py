@@ -938,9 +938,11 @@ async def async_setup_entry(
 ) -> None:
     """Set up Hydro Monitor sensor entities from a config entry."""
     coordinator = entry.runtime_data.coordinator
-    # A provider that cannot fill every sensor lists the ones it can; None
-    # means all of them (NIWIS).
-    supported_keys = get_provider(coordinator.station.provider).observation_sensor_keys
+    # A provider that cannot fill every sensor lists the ones it can, per
+    # measurement type if need be; None means all of them (NIWIS).
+    supported_keys = get_provider(coordinator.station.provider).sensor_keys(
+        coordinator.measurement_type
+    )
 
     entities = [
         *(

@@ -21,18 +21,19 @@ from custom_components.hydro_monitor.sensor import (
 )
 
 
-def _entry(provider: str) -> SimpleNamespace:
+def _entry(
+    provider: str,
+    measurement_type: HydroMeasurementType = HydroMeasurementType.WATER_LEVEL,
+) -> SimpleNamespace:
     coordinator = MagicMock(spec=HydroMonitorCoordinator)
     coordinator.station = HydroStation(
         provider=provider,
         station_id="S1",
         name="Station",
-        measurement_types=(HydroMeasurementType.WATER_LEVEL,),
+        measurement_types=(measurement_type,),
     )
-    coordinator.measurement_type = HydroMeasurementType.WATER_LEVEL
-    coordinator.data = HydroObservation(
-        HydroMeasurementType.WATER_LEVEL, 40.0, "cm", date(2026, 10, 23)
-    )
+    coordinator.measurement_type = measurement_type
+    coordinator.data = HydroObservation(measurement_type, 40.0, "cm", date(2026, 10, 23))
     coordinator.last_update_success = True
     return SimpleNamespace(runtime_data=SimpleNamespace(coordinator=coordinator))
 
@@ -119,3 +120,51 @@ async def test_provider_only_sensor_needs_its_provider() -> None:
 
     assert "level_state" not in other_keys
     assert "level_state" in pegelonline_keys
+
+
+@pytest.mark.asyncio
+async def test_sensor_keys_can_differ_by_measurement_type() -> None:
+    """Test a provider can list other sensors for another measurement type."""
+    provider = ProviderDefinition(
+        id="typed",
+        name="typed",
+        measurement_types=frozenset(HydroMeasurementType),
+        update_interval=timedelta(hours=1),
+        observation_sensor_keys=frozenset({"value"}),
+        create_catalog=MagicMock(),
+        get_station=AsyncMock(),
+        create_fetcher=MagicMock(),
+        observation_sensor_keys_by_type={
+            HydroMeasurementType.WATER_LEVEL: frozenset({"value", "trend_state"})
+        },
+    )
+
+    with patch.dict(PROVIDERS, {"typed": provider}):
+        water_level = await _created_observation_keys(
+            _entry("typed", HydroMeasurementType.WATER_LEVEL)
+        )
+        discharge = await _created_observation_keys(
+            _entry("typed", HydroMeasurementType.DISCHARGE)
+        )
+
+    assert water_level == ["value", "trend_state"]
+    assert discharge == ["value"]  # not listed: falls back to the provider's set
+
+
+@pytest.mark.asyncio
+async def test_pegelonline_discharge_gets_no_water_level_state() -> None:
+    """Test the MNW/MHW sensor exists for water levels only.
+
+    Regression: a PEGELONLINE discharge entry used to get it too, enabled by
+    default and permanently unavailable.
+    """
+    water_level = await _created_observation_keys(
+        _entry("pegelonline", HydroMeasurementType.WATER_LEVEL)
+    )
+    discharge = await _created_observation_keys(
+        _entry("pegelonline", HydroMeasurementType.DISCHARGE)
+    )
+
+    assert "level_state" in water_level
+    assert "level_state" not in discharge
+    assert set(water_level) - set(discharge) == {"level_state"}

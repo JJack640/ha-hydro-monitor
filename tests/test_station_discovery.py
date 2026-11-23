@@ -57,7 +57,9 @@ def _provider(
 
 def _catalog(result: object) -> MagicMock:
     """Create a fake catalog answering with a list or raising an error."""
-    catalog = MagicMock()
+    # Only what a catalog is required to have; a plain MagicMock would also
+    # claim the optional async_search_stations.
+    catalog = MagicMock(spec=["async_nearby_stations"])
     if isinstance(result, BaseException):
         catalog.async_nearby_stations = AsyncMock(side_effect=result)
     else:
@@ -280,3 +282,88 @@ async def test_catalog_is_created_once_per_service(location) -> None:
         await service.async_search(HydroMeasurementType.GROUNDWATER_LEVEL, "quelle")
 
         PROVIDERS["niwis"].create_catalog.assert_called_once()
+
+
+def _searchable_catalog(result: object) -> MagicMock:
+    """Create a fake catalog that can search by itself."""
+    catalog = MagicMock(spec=["async_nearby_stations", "async_search_stations"])
+    catalog.async_nearby_stations = AsyncMock(
+        side_effect=AssertionError("listing everything is what search avoids")
+    )
+    if isinstance(result, BaseException):
+        catalog.async_search_stations = AsyncMock(side_effect=result)
+    else:
+        catalog.async_search_stations = AsyncMock(return_value=result)
+    return catalog
+
+
+@pytest.mark.asyncio
+async def test_search_uses_a_catalogs_own_search(location) -> None:
+    """Test a catalog that can search is asked to, instead of listing everything."""
+    catalog = _searchable_catalog([_station("S1", "Strasbourg", distance_km=9.0)])
+
+    with _registry(other=catalog):
+        result = await StationDiscoveryService(AsyncMock()).async_search(
+            HydroMeasurementType.GROUNDWATER_LEVEL, "strasbourg", limit=5
+        )
+
+    assert [s.station_id for s in result] == ["S1"]
+    catalog.async_search_stations.assert_awaited_once_with(
+        HydroMeasurementType.GROUNDWATER_LEVEL,
+        "strasbourg",
+        latitude=48.1,
+        longitude=11.5,
+        limit=5,
+    )
+    catalog.async_nearby_stations.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_search_mixes_both_kinds_of_catalog(location) -> None:
+    """Test a searching catalog and a listing one answer in one sorted list."""
+    listing = _catalog(
+        [
+            _station("N1", "Kehl", distance_km=40.0),
+            _station("N2", "Unering", distance_km=9.0),
+        ]
+    )
+    searching = _searchable_catalog(
+        [_station("H1", "Kehl-Kronenhof", provider="other", distance_km=39.0)]
+    )
+
+    with _registry(niwis=listing, other=searching):
+        result = await StationDiscoveryService(AsyncMock()).async_search(
+            HydroMeasurementType.GROUNDWATER_LEVEL, "kehl"
+        )
+
+    assert [(s.provider, s.station_id) for s in result] == [
+        ("other", "H1"),
+        ("niwis", "N1"),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_search_survives_one_failing_provider(location) -> None:
+    """Test a searching catalog that fails does not empty the results."""
+    with _registry(
+        niwis=_catalog([_station("N1", "Kehl", distance_km=40.0)]),
+        other=_searchable_catalog(ProviderError("down")),
+    ):
+        result = await StationDiscoveryService(AsyncMock()).async_search(
+            HydroMeasurementType.GROUNDWATER_LEVEL, "kehl"
+        )
+
+    assert [s.station_id for s in result] == ["N1"]
+
+
+@pytest.mark.asyncio
+async def test_search_fails_when_every_provider_fails(location) -> None:
+    """Test the config flow can tell that nothing could be searched."""
+    with _registry(
+        niwis=_catalog(ProviderError("first")),
+        other=_searchable_catalog(ProviderError("second")),
+    ):
+        with pytest.raises(ProviderError, match="first"):
+            await StationDiscoveryService(AsyncMock()).async_search(
+                HydroMeasurementType.GROUNDWATER_LEVEL, "kehl"
+            )

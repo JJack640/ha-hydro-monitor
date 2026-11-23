@@ -1,0 +1,355 @@
+{
+  "count": 4213,
+  "data": [
+    {
+      "code_departement": null,
+      "code_site": "A0210050",
+      "code_station": "A021005050",
+      "latitude_station": 47.556969907,
+      "libelle_commune": null,
+      "libelle_cours_eau": "Le Rhin",
+      "libelle_station": "Le Rhin en Suisse [Bâle (Rheinhalle)]",
+      "longitude_station": 7.606153158
+    },
+    {
+      "code_departement": null,
+      "code_site": "A0400001",
+      "code_station": "A040000101",
+      "latitude_station": 48.043104903,
+      "libelle_commune": null,
+      "libelle_cours_eau": "Le Rhin",
+      "libelle_station": "Le Rhin en Allemagne [Breisach]",
+      "longitude_station": 7.572528243
+    },
+    {
+      "code_departement": null,
+      "code_site": "A0600050",
+      "code_station": "A060005050",
+      "latitude_station": 48.563180169,
+      "libelle_commune": null,
+      "libelle_cours_eau": "Le Rhin",
+      "libelle_station": "Le Rhin en Allemagne [Kehl-Kronenhof]",
+      "longitude_station": 7.804630572
+    },
+    {
+      "code_departement": null,
+      "code_site": "A0600050",
+      "code_station": "A060005051",
+      "latitude_station": 48.563180169,
+      "libelle_commune": null,
+      "libelle_cours_eau": "Le Rhin",
+      "libelle_station": "Le Rhin en Allemagne [Kehl-Kronenhof] - Station à pente mère",
+      "longitude_station": 7.804630572
+    },
+    {
+      "code_departement": "67",
+      "code_site": "A0610050",
+      "code_station": "A061005051",
+      "latitude_station": 48.592540377,
+      "libelle_commune": "STRASBOURG",
+      "libelle_cours_eau": "Le Rhin",
+      "libelle_station": "Le Rhin à Strasbourg [sémaphore nord]",
+      "longitude_station": 7.802870979
+    },
+    {
+      "code_departement": "67",
+      "code_site": "A0610050",
+      "code_station": "A061005052",
+      "latitude_station": 48.592540377,
+      "libelle_commune": "STRASBOURG",
+      "libelle_cours_eau": "Le Rhin",
+      "libelle_station": "Le Rhin à Strasbourg [sémaphore nord] - Station à pente fille",
+      "longitude_station": 7.802870979
+    },
+    {
+      "code_departement": "68",
+      "code_site": "A1160032",
+      "code_station": "A116003201",
+      "latitude_station": 47.697091132,
+      "libelle_commune": "ZILLISHEIM",
+      "libelle_cours_eau": "Canal du Rhone au Rhin",
+      "libelle_station": "Le canal du Rhône au Rhin [Barrage de Zillisheim] à Zillisheim - Débit barrage de Zillisheim",
+      "longitude_station": 7.292027495
+    },
+    {
+      "code_departement": "67",
+      "code_site": "A2260320",
+      "code_station": "A226032002",
+      "latitude_station": 48.571809368,
+      "libelle_commune": "STRASBOURG",
+      "libelle_cours_eau": "L'Ill",
+      "libelle_station": "L'Ill à Strasbourg [Montagne Verte]",
+      "longitude_station": 7.724607739
+    },
+    {
+      "code_departement": "67",
+      "code_site": "A2280030",
+      "code_station": "A228003001",
+      "latitude_station": 48.621901523,
+      "libelle_commune": "STRASBOURG",
+      "libelle_cours_eau": "L'Ill",
+      "libelle_station": "L'Ill à Strasbourg [Chasseur Froid]",
+      "longitude_station": 7.7858512
+    },
+    {
+      "code_departement": "67",
+      "code_site": "A3020090",
+      "code_station": "A302009050",
+      "latitude_station": 48.958117782,
+      "libelle_commune": "LAUTERBOURG",
+      "libelle_cours_eau": "Le Rhin",
+      "libelle_station": "Le Rhin à Lauterbourg",
+      "longitude_station": 8.195814153
+    },
+    {
+      "code_departement": null,
+      "code_site": "A3550050",
+      "code_station": "A355005050",
+      "latitude_station": 48.885497686,
+      "libelle_commune": null,
+      "libelle_cours_eau": "Le Rhin",
+      "libelle_station": "Le Rhin en Allemagne [Plittersdorf]",
+      "longitude_station": 8.136368679
+    },
+    {
+      "code_departement": null,
+      "code_site": "A3750050",
+      "code_station": "A375005050",
+      "latitude_station": 49.038557642,
+      "libelle_commune": null,
+      "libelle_cours_eau": "Le Rhin",
+      "libelle_station": "Le Rhin en Allemagne [Maxau]",
+      "longitude_station": 8.305047404
+    },
+    {
+      "code_departement": "69",
+      "code_site": "K0943010",
+      "code_station": "K094301001",
+      "latitude_station": 45.982421726,
+      "libelle_commune": "AMPLEPUIS",
+      "libelle_cours_eau": "rivière le rhins",
+      "libelle_station": "Le Rhins à Amplepuis",
+      "longitude_station": 4.33160667
+    },
+    {
+      "code_departement": "42",
+      "code_site": "K0983011",
+      "code_station": "K098301101",
+      "latitude_station": 46.018524341,
+      "libelle_commune": "SAINT-VINCENT-DE-BOISSET",
+      "libelle_cours_eau": "rivière le rhins",
+      "libelle_station": "Le Rhins à Saint-Vincent-de-Boisset - Pont Maréchal",
+      "longitude_station": 4.098373386
+    },
+    {
+      "code_departement": "25",
+      "code_site": "U2512010",
+      "code_station": "U251201002",
+      "latitude_station": 47.240152889,
+      "libelle_commune": "BESANCON",
+      "libelle_cours_eau": "Le Doubs",
+      "libelle_station": "Le Doubs [Canal du Rhône au Rhin] à Besançon - Station secondaire - Passerelle ONAV",
+      "longitude_station": 6.029982619
+    },
+    {
+      "code_departement": "971",
+      "code_site": "10110001",
+      "code_station": "1011000101",
+      "latitude_station": 16.189402471,
+      "libelle_commune": "PETIT-BOURG",
+      "libelle_cours_eau": "Grande Rivière à Goyaves",
+      "libelle_station": "La Grande Rivière à Goyaves à Petit-Bourg [Barbotteau]",
+      "longitude_station": -61.658989597
+    },
+    {
+      "code_departement": "971",
+      "code_site": "10150001",
+      "code_station": "1015000101",
+      "latitude_station": 16.175997699,
+      "libelle_commune": "PETIT-BOURG",
+      "libelle_cours_eau": "Rivière Bras David",
+      "libelle_station": "La rivière Bras David à Petit-Bourg [Maison Forêt]",
+      "longitude_station": -61.69319975
+    },
+    {
+      "code_departement": "971",
+      "code_site": "10160001",
+      "code_station": "1016000101",
+      "latitude_station": 16.199136863,
+      "libelle_commune": "PETIT-BOURG",
+      "libelle_cours_eau": "Rivière Bras David",
+      "libelle_station": "La rivière Bras David à Petit-Bourg [Prise d'eau Duclos]",
+      "longitude_station": -61.666435864
+    },
+    {
+      "code_departement": "971",
+      "code_site": "10250001",
+      "code_station": "1025000101",
+      "latitude_station": 16.27971171,
+      "libelle_commune": "SAINTE-ROSE",
+      "libelle_cours_eau": "Grande Rivière à Goyaves",
+      "libelle_station": "La Grande Rivière à Goyaves à Sainte-Rose [La Boucan]",
+      "longitude_station": -61.668130065
+    },
+    {
+      "code_departement": "971",
+      "code_site": "10400001",
+      "code_station": "1040000101",
+      "latitude_station": 16.293870123,
+      "libelle_commune": "SAINTE-ROSE",
+      "libelle_cours_eau": "Rivière Moustique (sainte-rose)",
+      "libelle_station": "La Rivière Moustique (Sainte-Rose) à Sainte-Rose [Ravine Bleue]",
+      "longitude_station": -61.717770023
+    },
+    {
+      "code_departement": "971",
+      "code_site": "11100001",
+      "code_station": "1110000101",
+      "latitude_station": 16.157806841,
+      "libelle_commune": "PETIT-BOURG",
+      "libelle_cours_eau": "Rivière Moustique Petit-Bourg",
+      "libelle_station": "La rivière Moustique Petit-Bourg à Petit-Bourg [Prise d'eau Trianon]",
+      "longitude_station": -61.627789221
+    },
+    {
+      "code_departement": "971",
+      "code_site": "11110001",
+      "code_station": "1111000101",
+      "latitude_station": 16.181951987,
+      "libelle_commune": "PETIT-BOURG",
+      "libelle_cours_eau": "Rivière Moustique Petit-Bourg",
+      "libelle_station": "La rivière Moustique Petit-Bourg à Petit-Bourg [pont RN]",
+      "longitude_station": -61.60212418
+    },
+    {
+      "code_departement": "971",
+      "code_site": "11200001",
+      "code_station": "1120000101",
+      "latitude_station": 16.071665156,
+      "libelle_commune": "CAPESTERRE-BELLE-EAU",
+      "libelle_cours_eau": "Grande Rivière de Capesterre",
+      "libelle_station": "La Grande Rivière de Capesterre à Capesterre-Belle-Eau [Prise d'eau La Digue]",
+      "longitude_station": -61.609380634
+    },
+    {
+      "code_departement": "971",
+      "code_site": "11200002",
+      "code_station": "1120000201",
+      "latitude_station": 16.057036348,
+      "libelle_commune": "CAPESTERRE-BELLE-EAU",
+      "libelle_cours_eau": "Grande Rivière de Capesterre",
+      "libelle_station": "La Grande Rivière de Capesterre à Capesterre-Belle-Eau [pont RN]",
+      "longitude_station": -61.56608824
+    },
+    {
+      "code_departement": "971",
+      "code_site": "11200002",
+      "code_station": "1120000202",
+      "latitude_station": 16.056761064,
+      "libelle_commune": "CAPESTERRE-BELLE-EAU",
+      "libelle_cours_eau": "Grande Rivière de Capesterre",
+      "libelle_station": "La Grande Rivière de Capesterre à Capesterre-Belle-Eau [pont RN] - Rive droite",
+      "longitude_station": -61.565860253
+    },
+    {
+      "code_departement": "971",
+      "code_site": "11310001",
+      "code_station": "1131000101",
+      "latitude_station": 15.963211632,
+      "libelle_commune": "TROIS-RIVIERES",
+      "libelle_cours_eau": "Rivière Grande Anse",
+      "libelle_station": "La rivière Grande Anse à Trois-Rivières [Pont RD]",
+      "longitude_station": -61.659512131
+    },
+    {
+      "code_departement": "971",
+      "code_site": "12120001",
+      "code_station": "1212000101",
+      "latitude_station": 16.010759526,
+      "libelle_commune": "BAILLIF",
+      "libelle_cours_eau": "Rivière des Pères",
+      "libelle_station": "La rivière des Pères à Baillif",
+      "longitude_station": -61.739269766
+    },
+    {
+      "code_departement": "971",
+      "code_site": "12210001",
+      "code_station": "1221000101",
+      "latitude_station": 16.086609095,
+      "libelle_commune": "VIEUX-HABITANTS",
+      "libelle_cours_eau": "Grande Rivière de Vieux-habitants",
+      "libelle_station": "La Grande Rivière de Vieux-Habitants à Vieux-Habitants [Prise d'eau Barthole]",
+      "longitude_station": -61.72516397
+    },
+    {
+      "code_departement": "971",
+      "code_site": "12210002",
+      "code_station": "1221000201",
+      "latitude_station": 16.059657043,
+      "libelle_commune": "VIEUX-HABITANTS",
+      "libelle_cours_eau": "Grande Rivière de Vieux-habitants",
+      "libelle_station": "La Grande Rivière de Vieux-Habitants à Vieux-Habitants [Pont RN]",
+      "longitude_station": -61.759929533
+    },
+    {
+      "code_departement": "971",
+      "code_site": "12270001",
+      "code_station": "1227000101",
+      "latitude_station": 16.162251555,
+      "libelle_commune": "BOUILLANTE",
+      "libelle_cours_eau": "Rivière Lostau",
+      "libelle_station": "La rivière Lostau à Bouillante [Pont RD]",
+      "longitude_station": -61.765614739
+    },
+    {
+      "code_departement": "971",
+      "code_site": "12320001",
+      "code_station": "1232000101",
+      "latitude_station": 16.224316529,
+      "libelle_commune": "POINTE-NOIRE",
+      "libelle_cours_eau": "Rivière de Petite-Plaine",
+      "libelle_station": "La rivière de Petite-Plaine à Pointe-Noire",
+      "longitude_station": -61.776039409
+    },
+    {
+      "code_departement": "971",
+      "code_site": "12320001",
+      "code_station": "1232000102",
+      "latitude_station": 16.224316529,
+      "libelle_commune": "POINTE-NOIRE",
+      "libelle_cours_eau": "Rivière de Petite-Plaine",
+      "libelle_station": "La rivière de Petite-Plaine à Pointe-Noire - 2",
+      "longitude_station": -61.776039409
+    },
+    {
+      "code_departement": "971",
+      "code_site": "12360001",
+      "code_station": "1236000101",
+      "latitude_station": 16.29681269,
+      "libelle_commune": "DESHAIES",
+      "libelle_cours_eau": "Rivière Deshaies",
+      "libelle_station": "La rivière Deshaies à Deshaies",
+      "longitude_station": -61.782848616
+    },
+    {
+      "code_departement": "971",
+      "code_site": "13320001",
+      "code_station": "1332000102",
+      "latitude_station": 16.330519528,
+      "libelle_commune": "MORNE-A-L'EAU",
+      "libelle_cours_eau": "Ravine des Coudes",
+      "libelle_station": "La ravine des Coudes à Morne-à-l'Eau - 2",
+      "longitude_station": -61.448621294
+    },
+    {
+      "code_departement": "972",
+      "code_site": "20140001",
+      "code_station": "2014000101",
+      "latitude_station": 14.831497784,
+      "libelle_commune": "PRECHEUR",
+      "libelle_cours_eau": "Rivière de l'Anse Céron",
+      "libelle_station": "La rivière de l'Anse Céron au Prêcheur",
+      "longitude_station": -61.225533373
+    }
+  ]
+}

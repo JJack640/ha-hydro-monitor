@@ -1,0 +1,170 @@
+{
+  "api_version": "2.0.1",
+  "count": 16,
+  "data": [
+    {
+      "code_departement": null,
+      "code_site": "A0600050",
+      "code_station": "A060005050",
+      "latitude_station": 48.563180169,
+      "libelle_commune": null,
+      "libelle_cours_eau": "Le Rhin",
+      "libelle_station": "Le Rhin en Allemagne [Kehl-Kronenhof]",
+      "longitude_station": 7.804630572
+    },
+    {
+      "code_departement": null,
+      "code_site": "A0600050",
+      "code_station": "A060005051",
+      "latitude_station": 48.563180169,
+      "libelle_commune": null,
+      "libelle_cours_eau": "Le Rhin",
+      "libelle_station": "Le Rhin en Allemagne [Kehl-Kronenhof] - Station à pente mère",
+      "longitude_station": 7.804630572
+    },
+    {
+      "code_departement": "67",
+      "code_site": "A0610050",
+      "code_station": "A061005051",
+      "latitude_station": 48.592540377,
+      "libelle_commune": "STRASBOURG",
+      "libelle_cours_eau": "Le Rhin",
+      "libelle_station": "Le Rhin à Strasbourg [sémaphore nord]",
+      "longitude_station": 7.802870979
+    },
+    {
+      "code_departement": "67",
+      "code_site": "A0610050",
+      "code_station": "A061005052",
+      "latitude_station": 48.592540377,
+      "libelle_commune": "STRASBOURG",
+      "libelle_cours_eau": "Le Rhin",
+      "libelle_station": "Le Rhin à Strasbourg [sémaphore nord] - Station à pente fille",
+      "longitude_station": 7.802870979
+    },
+    {
+      "code_departement": "67",
+      "code_site": "A2260320",
+      "code_station": "A226032002",
+      "latitude_station": 48.571809368,
+      "libelle_commune": "STRASBOURG",
+      "libelle_cours_eau": "L'Ill",
+      "libelle_station": "L'Ill à Strasbourg [Montagne Verte]",
+      "longitude_station": 7.724607739
+    },
+    {
+      "code_departement": "67",
+      "code_site": "A2280030",
+      "code_station": "A228003001",
+      "latitude_station": 48.621901523,
+      "libelle_commune": "STRASBOURG",
+      "libelle_cours_eau": "L'Ill",
+      "libelle_station": "L'Ill à Strasbourg [Chasseur Froid]",
+      "longitude_station": 7.7858512
+    },
+    {
+      "code_departement": "67",
+      "code_site": "A2430030",
+      "code_station": "A243003001",
+      "latitude_station": 48.48887423,
+      "libelle_commune": "FEGERSHEIM",
+      "libelle_cours_eau": "L'Ill",
+      "libelle_station": "L'Ill à Fegersheim",
+      "longitude_station": 7.704069995
+    },
+    {
+      "code_departement": "67",
+      "code_site": "A2610200",
+      "code_station": "A261020001",
+      "latitude_station": 48.451952387,
+      "libelle_commune": "NIEDERNAI",
+      "libelle_cours_eau": "Ruisseau l'Ehn",
+      "libelle_station": "L'Ehn à Niedernai",
+      "longitude_station": 7.511774279
+    },
+    {
+      "code_departement": "67",
+      "code_site": "A2820001",
+      "code_station": "A282000101",
+      "latitude_station": 48.633726719,
+      "libelle_commune": "WASSELONNE",
+      "libelle_cours_eau": "La Mossig",
+      "libelle_station": "La Mossig à Wasselonne - Station partenaire commune Wasselonne",
+      "longitude_station": 7.426402352
+    },
+    {
+      "code_departement": "67",
+      "code_site": "A2840200",
+      "code_station": "A284020001",
+      "latitude_station": 48.572843439,
+      "libelle_commune": "SOULTZ-LES-BAINS",
+      "libelle_cours_eau": "La Mossig",
+      "libelle_station": "La Mossig à Soultz-les-Bains",
+      "longitude_station": 7.488955244
+    },
+    {
+      "code_departement": "67",
+      "code_site": "A2850110",
+      "code_station": "A285011001",
+      "latitude_station": 48.566512745,
+      "libelle_commune": "WOLXHEIM",
+      "libelle_cours_eau": "La Bruche",
+      "libelle_station": "La Bruche à Wolxheim",
+      "longitude_station": 7.514301149
+    },
+    {
+      "code_departement": "67",
+      "code_site": "A2860110",
+      "code_station": "A286011003",
+      "latitude_station": 48.558713378,
+      "libelle_commune": "HOLTZHEIM",
+      "libelle_cours_eau": "La Bruche",
+      "libelle_station": "La Bruche à Holtzheim",
+      "longitude_station": 7.636941539
+    },
+    {
+      "code_departement": "67",
+      "code_site": "A2860111",
+      "code_station": "A286011101",
+      "latitude_station": 48.583845636,
+      "libelle_commune": "OSTHOFFEN",
+      "libelle_cours_eau": "Ruisseau le Muhlbach",
+      "libelle_station": "Le ruisseau le Muhlbach à Osthoffen",
+      "longitude_station": 7.55249265
+    },
+    {
+      "code_departement": "67",
+      "code_site": "A2860112",
+      "code_station": "A286011201",
+      "latitude_station": 48.577897229,
+      "libelle_commune": "BREUSCHWICKERSHEIM",
+      "libelle_cours_eau": "Ruisseau le Muhlbach",
+      "libelle_station": "Le ruisseau le Muhlbach à Breuschwickersheim",
+      "longitude_station": 7.59744522
+    },
+    {
+      "code_departement": "67",
+      "code_site": "A3480200",
+      "code_station": "A348020001",
+      "latitude_station": 48.749633549,
+      "libelle_commune": "WALTENHEIM-SUR-ZORN",
+      "libelle_cours_eau": "La Zorn",
+      "libelle_station": "La Zorn à Waltenheim-sur-Zorn",
+      "longitude_station": 7.633681563
+    },
+    {
+      "code_departement": "67",
+      "code_site": "A3500100",
+      "code_station": "A350010001",
+      "latitude_station": 48.761293865,
+      "libelle_commune": "DRUSENHEIM",
+      "libelle_cours_eau": "La Moder",
+      "libelle_station": "La Moder à Drusenheim",
+      "longitude_station": 7.952084592
+    }
+  ],
+  "first": "https://hubeau.eaufrance.fr/api/v2/hydrometrie/referentiel/stations?latitude=48.58&longitude=7.75&distance=25&en_service=1&format=json&fields=code_station,code_site,libelle_station,libelle_cours_eau,libelle_commune,code_departement,latitude_station,longitude_station&page=1&size=1000",
+  "last": null,
+  "next": null,
+  "prev": null
+}
