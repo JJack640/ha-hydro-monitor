@@ -76,6 +76,8 @@ Hydro Monitor should become the central hydrological data integration for Home A
 
 **Current release:** `v0.4.0`
 
+**Pre-release:** `v0.5.0-beta1` adds Hub'Eau (France) as a third data provider, for river gauges and groundwater (see below). In the Marketplace (or HACS), open Hydro Monitor and switch on **Pre-release** to install it.
+
 Hydro Monitor currently supports three public hydrological data services: NIWIS and PEGELONLINE, which cover Germany, and Hub'Eau, which covers France.
 
 The architecture is provider-based and designed to support additional national and regional hydrological services without requiring changes to the Home Assistant integration itself.
