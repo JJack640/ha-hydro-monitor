@@ -138,7 +138,9 @@ Current provider structure:
 providers/
 ├── __init__.py        registry: PROVIDERS, get_provider(), providers_for()
 ├── base.py            ProviderError, ProviderDefinition, StationCatalog,
-│                      ObservationFetcher
+│                      SearchableStationCatalog, ObservationFetcher
+├── series.py          trends and 30-day extremes of a raw measurement series
+│                      (shared by PEGELONLINE and Hub'Eau)
 └── niwis/
     ├── api.py         HTTP client and NiwisError (a ProviderError)
     ├── catalog.py     station catalog (cached, sorted by distance)
@@ -146,7 +148,8 @@ providers/
     ├── fetcher.py     assembles the observation for one config entry
     ├── mapper.py      raw response -> Hydro Monitor models
     └── provider.py    NIWIS_PROVIDER, the definition handed to the registry
-└── pegelonline/       same layout; see docs/pegelonline_reference.md
+├── pegelonline/       same layout; see docs/pegelonline_reference.md
+└── hubeau/            same layout; see docs/hubeau_reference.md
 ```
 
 Possible future providers:
@@ -174,7 +177,8 @@ The integration never imports a provider's own modules outside of
 | `measurement_types` | Which of the four measurement types the provider serves. |
 | `update_interval` | How often the coordinator polls this provider. |
 | `observation_sensor_keys` | Keys of the observation sensors the provider can fill; `None` means all of them (NIWIS). Others only get what they can fill. |
-| `create_catalog(hass)` | A catalog with `async_nearby_stations(measurement_type, *, latitude, longitude, limit)`, sorted by distance with `distance_km` set. Created once per config flow, so it may cache. |
+| `observation_sensor_keys_by_type` | Optional: the keys per measurement type, for a provider that fills a sensor for one type only (PEGELONLINE's water level state, Hub'Eau's depth below ground). A type missing here falls back to `observation_sensor_keys`; `ProviderDefinition.sensor_keys(type)` does the lookup. |
+| `create_catalog(hass)` | A catalog with `async_nearby_stations(measurement_type, *, latitude, longitude, limit)`, sorted by distance with `distance_km` set. Created once per config flow, so it may cache. It may also offer `async_search_stations(measurement_type, query, *, latitude, longitude, limit)`; without it the search lists every station (`limit=None`) and filters by name, which only suits a small catalog (Hub'Eau has thousands of stations and needs a request per station to know what it delivers). |
 | `get_station(hass, station_id)` | Loads one station at setup. |
 | `create_fetcher(hass, station, measurement_type)` | An object with `async_update() -> HydroObservation`, owned by one config entry. It raises `ProviderError` only when the primary measurement is unavailable; failures of optional extras are recorded on the observation instead. |
 

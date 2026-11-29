@@ -203,8 +203,9 @@ Goal:
 Support additional providers.
 
 Status: started. The provider interface exists (`providers/base.py`, see
-`docs/ARCHITECTURE.md`) and NIWIS and PEGELONLINE run through it
-(`docs/pegelonline_reference.md`). HyDAS, the nationwide REST API standard of
+`docs/ARCHITECTURE.md`) and NIWIS, PEGELONLINE and Hub'Eau (France, water level,
+discharge and groundwater) run through it (`docs/pegelonline_reference.md`,
+`docs/hubeau_reference.md`). HyDAS, the nationwide REST API standard of
 the German states, is deferred until a state implements it or PEGELONLINE's
 implementation leaves beta (watch `https://hydrodaten-api.mhwz.de/reals`).
 
@@ -238,9 +239,9 @@ What a provider needs to be worth integrating:
   ones (only NIWIS has them today),
 - a stable service (versioning policy, no beta).
 
-Every provider outside Germany also changes the project's scope: the README and
-`hacs.json` (`country: ["DE"]`) say "Germany only", and licences that require
-attribution (see below) must be shown to the user.
+Every provider outside Germany and France also changes the project's scope: the
+README and `hacs.json` (`country: ["DE", "FR"]`) name the countries, and licences
+that require attribution (see below) must be shown to the user.
 
 ### Germany
 
@@ -255,7 +256,7 @@ attribution (see below) must be shown to the user.
 
 | Candidate | What was verified | Open points |
 |---|---|---|
-| **France: Hub'Eau** | Hydrometry: 4195 stations in service, level (H) and discharge (Q) with timestamps and coordinates (verified). Groundwater: 23 355 stations (list verified). REST API, no key. | Licence not confirmed (probably Licence Ouverte). Latest groundwater readings not verified (the first station returned none). Version 1 of the hydrometry API was shut down on 2025-05-05. **Best fit: the only open REST API covering surface water and groundwater.** |
+| ~~France: Hub'Eau~~ | **Built** (see `docs/hubeau_reference.md`): hydrometry v2 and piezometry v1, Licence Ouverte Etalab (verified, the author must be cited), no key. Water level and discharge of ~4200 stations (capability probe needed), groundwater of ~1800 real-time stations. | Deferred: French translations, springs (not offered), long-term statistics from the daily/monthly means (`obs_elab`, since 1900), overseas groundwater. |
 | **UK: Environment Agency** | 4230 level and 351 flow stations, JSON, coordinates, Open Government Licence v3 (verified). | The service calls itself "Beta service" (version 0.9). Groundwater uses a different API (not checked). |
 | **Switzerland: BAFU** | Official route is LINDAS (SPARQL, `lindas.admin.ch/query`, graph `foen/hydro`): a river cube with station, measurement time, water level, discharge, water temperature, danger level (198 observations) and a lake cube, updated every 10 minutes (verified). The old direct files (`hydroweb.xml`, GeoJSON) answer 404. Terms (AGB 2019, read): commercial and non-commercial use allowed, source citation recommended, polling at most every 10 minutes, unchecked data without guarantee. | SPARQL instead of REST. No groundwater. The AGB are written for the account-based download server; the BAFU page names them for its data, LINDAS' own terms were not read. The third-party API `api.existenz.ch` works but is a private, non-commercial service without availability guarantee: **not a basis**. One Swiss gauge (Basel-Rheinhalle) already comes through PEGELONLINE. |
 | **Austria: federal OGC API** (BMLUK, "Downloaddienst Hydrographie Österreich") | Found via the data.gv.at dataset "Aktuelle Pegelstände Österreich" (licence CC BY 4.0). Modern OGC API Features, GeoJSON points, no key, no rate-limit headers: `https://gis.lfrz.gv.at/api/geodata/i000501/ogc/features/v1` (all verified). Collections: `pegel_aktuell` (300 gauges: 266 discharge in m³/s, 28 water levels in cm, 4 in m ü.A; no station has both; values 1.6 to 3 hours old; 2 without a timestamp), `grundwasser_aktuell` (234 stations, daily values), `messstellen_owf` (798 surface-water stations), `messstellen_gw`, `niederschlag_aktuell`, and `messstellen_qu` (97 **spring stations, but no current spring values**). Fields: `hzbnr` (station number), `messstelle`, `wert`, `einheit`, `zeitpunkt`, `parameter`, `gewaesser`, `hydrodienst`, link to the state's own portal. | The data come from the states' services and some hydropower operators (Tirol, Salzburg, TIWAG, VHP, ...), so the data owners differ; the attribution wording still has to be settled. Values lag by about two hours. No springs (stations only). Water level and discharge are separate features per station. The service's own terms and stability (no versioning information seen) are not documented in the collection. Also reported: state portals Tirol `hydro.tirol.gv.at` (over 900 stations incl. groundwater and springs, every 15 minutes) and Upper Austria `hydro.ooe.gv.at`, with no API found. Federal eHYD (checked archive data as CSV) stays the source for history. PEGELONLINE has 9 Austrian Danube gauges (viadonau), but only Achleiten has coordinates. |
@@ -266,8 +267,7 @@ attribution (see below) must be shown to the user.
 ### Suggested order
 
 1. HyDAS of the states, as soon as one goes live (nothing to build before).
-2. France (Hub'Eau): closest to the data model, with surface water and groundwater in
-   one open REST API. Verify the licence and the latest groundwater readings first.
+2. ~~France (Hub'Eau)~~: built (v0.5.0).
 3. Austria (federal OGC API): discharge, water level and groundwater for the whole
    country in one documented service. Settle the attribution wording first.
 4. UK (Environment Agency), then Switzerland (LINDAS).

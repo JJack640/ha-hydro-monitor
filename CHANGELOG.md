@@ -4,6 +4,50 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+**Hub'Eau (France) as a third data provider**, for river gauges and groundwater.
+Existing NIWIS and PEGELONLINE entries are unchanged.
+
+### Added
+
+- Hub'Eau, the open data platform of the French water information system
+  (Licence Ouverte Etalab; the source is named on every entry):
+  - **water level and discharge** of the gauges in service all over France,
+    shown in cm and m³/s like the German providers. Only gauges that reported
+    in the last hours are offered, because the API does not say which quantity
+    a gauge has. Same sensors as PEGELONLINE entries, without the position
+    against mean low and high water.
+  - **groundwater level** of the ~1800 stations with real-time data (level in
+    m NGF, trends, 30-day extremes) and the **depth below ground surface**. The
+    depth is calculated from the station altitude: the API's own value is
+    measured from the top of the piezometer, which lies up to two metres from
+    the ground.
+- Search by name for French stations from anywhere, for gauges (river,
+  station or commune) and for groundwater (station, commune, aquifer or code).
+  The national lists are downloaded once and cached for 24 hours.
+- `docs/hubeau_reference.md`, the capture tool `tools/hubeau_discovery.py`
+  (real responses in `hubeau_inventory/`) and the on-demand contract check
+  `python -m tools.hubeau_contract_check`, which also notices a change of unit.
+
+### Changed
+
+- The README and `hacs.json` say "Germany and France".
+- Providers can now name the sensors they fill per measurement type
+  (`observation_sensor_keys_by_type`) and can offer their own name search
+  (`async_search_stations`). The trend and extremes calculation of raw series
+  moved to `providers/series.py`, shared by PEGELONLINE and Hub'Eau.
+
+### Fixed
+
+- A PEGELONLINE **discharge** entry no longer creates the sensor "Water level
+  vs. mean low/high", which only exists for water levels and was permanently
+  unavailable there. (Entries added so far are water levels and unaffected; an
+  existing discharge entry keeps the unavailable sensor until it is removed
+  from the entity list.)
+
+---
+
 ## v0.4.0 (2026-11-22)
 
 First stable release with **PEGELONLINE as a second data provider**. It is
