@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Awaitable, Iterable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -12,10 +13,22 @@ from yarl import URL
 from ..base import ProviderError
 from .const import (
     BASE_URL,
+    BULK_REQUEST_RETRIES,
+    BULK_REQUEST_TIMEOUT_SECONDS,
+    FRANCE_TILES,
+    GROUNDWATER_PROBE_WINDOW,
+    GROUNDWATER_SERIES_ROWS,
+    GROUNDWATER_STATION_FIELDS,
     HISTORY_DAYS,
     HISTORY_TIMESTEP_MINUTES,
     MAX_CODES_PER_REQUEST,
+    MAX_GROUNDWATER_CODES_PER_REQUEST,
+    MAX_PARALLEL_REQUESTS,
+    MAX_TILE_SPLITS,
     OBSERVATIONS_ENDPOINT,
+    PIEZOMETRY_BASE_URL,
+    PIEZOMETRY_SERIES_ENDPOINT,
+    PIEZOMETRY_STATIONS_ENDPOINT,
     PROBE_WINDOW,
     REQUEST_RETRIES,
     REQUEST_TIMEOUT_SECONDS,
@@ -47,6 +60,26 @@ class HubeauResponseError(HubeauError):
     """Raised when Hub'Eau returns an unusable response."""
 
 
+async def _gather[T](
+    awaitables: Iterable[Awaitable[T]], limit: int = MAX_PARALLEL_REQUESTS
+) -> list[T]:
+    """Run awaitables with at most `limit` at a time; stop all on the first error."""
+    semaphore = asyncio.Semaphore(limit)
+
+    async def run(awaitable: Awaitable[T]) -> T:
+        async with semaphore:
+            return await awaitable
+
+    tasks = [asyncio.ensure_future(run(awaitable)) for awaitable in awaitables]
+
+    try:
+        return list(await asyncio.gather(*tasks))
+    except BaseException:
+        for task in tasks:
+            task.cancel()
+        raise
+
+
 def _iso(moment: datetime) -> str:
     """Format a time the way the API wants it (UTC, seconds)."""
     return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -70,15 +103,19 @@ class HubeauClient:
         base_url: str,
         path: str,
         params: dict[str, str | int],
+        *,
+        timeout: float = REQUEST_TIMEOUT_SECONDS,
+        retries: int = REQUEST_RETRIES,
     ) -> dict[str, Any]:
         """GET a path and return the JSON object.
 
         HTTP 206 (more pages follow) is a success. A request that times out or
-        fails with a server error is tried once more; a client error is not.
+        fails with a server error is tried again (`retries` times); a client
+        error is not.
         """
         last_error: Exception | None = None
 
-        for attempt in range(REQUEST_RETRIES + 1):
+        for attempt in range(retries + 1):
             if attempt:
                 await asyncio.sleep(self._retry_delay)
 
@@ -90,7 +127,7 @@ class HubeauClient:
                         "Accept": "application/json",
                         "User-Agent": USER_AGENT,
                     },
-                    timeout=REQUEST_TIMEOUT_SECONDS,
+                    timeout=timeout,
                 ) as response:
                     response.raise_for_status()
                     data = await response.json(content_type=None)
@@ -277,6 +314,136 @@ class HubeauClient:
                 "timestep": HISTORY_TIMESTEP_MINUTES,
                 "size": 2000,
                 "fields": "code_station,date_obs,resultat_obs",
+            },
+        )
+
+        return [row for row in data["data"] if isinstance(row, dict)]
+
+    # --- groundwater (piezometry) -------------------------------------------------
+
+    async def async_get_active_groundwater_stations(
+        self, bbox: tuple[float, float, float, float], _splits: int = 0
+    ) -> dict[str, tuple[float, float]]:
+        """Return the groundwater stations of an area with a real-time series.
+
+        `bbox` is (min longitude, min latitude, max longitude, max latitude).
+        The answer maps each station that delivered a value in the last day to
+        its (latitude, longitude): the series rows carry the position, so the
+        nearest stations are known without listing the (mostly archived)
+        stations of the area. The API does not page past 20000 rows; an area
+        with more is split into four and the parts are merged.
+        """
+        data = await self._get_json(
+            PIEZOMETRY_BASE_URL,
+            PIEZOMETRY_SERIES_ENDPOINT,
+            {
+                "bbox": ",".join(str(part) for part in bbox),
+                "date_debut_mesure": _iso(
+                    datetime.now(UTC) - GROUNDWATER_PROBE_WINDOW
+                ),
+                "size": _OBSERVATION_PAGE_SIZE,
+                "fields": "code_bss,latitude,longitude",
+            },
+            timeout=BULK_REQUEST_TIMEOUT_SECONDS,
+            retries=BULK_REQUEST_RETRIES,
+        )
+
+        if data.get("next") and _splits < MAX_TILE_SPLITS:
+            min_lon, min_lat, max_lon, max_lat = bbox
+            mid_lon = round((min_lon + max_lon) / 2, 4)
+            mid_lat = round((min_lat + max_lat) / 2, 4)
+            parts = await _gather(
+                self.async_get_active_groundwater_stations(part, _splits + 1)
+                for part in (
+                    (min_lon, min_lat, mid_lon, mid_lat),
+                    (mid_lon, min_lat, max_lon, mid_lat),
+                    (min_lon, mid_lat, mid_lon, max_lat),
+                    (mid_lon, mid_lat, max_lon, max_lat),
+                )
+            )
+
+            return {code: position for part in parts for code, position in part.items()}
+
+        stations: dict[str, tuple[float, float]] = {}
+
+        for row in data["data"]:
+            if not isinstance(row, dict):
+                continue
+
+            code = row.get("code_bss")
+            latitude = row.get("latitude")
+            longitude = row.get("longitude")
+
+            if (
+                isinstance(code, str)
+                and isinstance(latitude, int | float)
+                and isinstance(longitude, int | float)
+            ):
+                stations.setdefault(code, (float(latitude), float(longitude)))
+
+        return stations
+
+    async def async_get_groundwater_stations(
+        self, codes: list[str]
+    ) -> list[dict[str, Any]]:
+        """Return the groundwater stations with the given codes."""
+        chunks = [
+            codes[start : start + MAX_GROUNDWATER_CODES_PER_REQUEST]
+            for start in range(0, len(codes), MAX_GROUNDWATER_CODES_PER_REQUEST)
+        ]
+        answers = await _gather(
+            self._get_json(
+                PIEZOMETRY_BASE_URL,
+                PIEZOMETRY_STATIONS_ENDPOINT,
+                {
+                    "code_bss": ",".join(chunk),
+                    "size": len(chunk),
+                    "format": "json",
+                    "fields": ",".join(GROUNDWATER_STATION_FIELDS),
+                },
+                timeout=BULK_REQUEST_TIMEOUT_SECONDS,
+                retries=BULK_REQUEST_RETRIES,
+            )
+            for chunk in chunks
+        )
+
+        return [
+            item for data in answers for item in data["data"] if isinstance(item, dict)
+        ]
+
+    async def async_get_all_groundwater_stations(self) -> list[dict[str, Any]]:
+        """Return every groundwater station with a real-time series.
+
+        About 1800 stations: 24 area requests for the codes, then their
+        details 50 at a time (a few seconds in all, about 0.5 MB). Meant to be
+        cached.
+        """
+        areas = await _gather(
+            self.async_get_active_groundwater_stations(tile) for tile in FRANCE_TILES
+        )
+        codes = sorted({code for area in areas for code in area})
+
+        return await self.async_get_groundwater_stations(codes)
+
+    async def async_get_groundwater_station(self, code_bss: str) -> dict[str, Any]:
+        """Return one groundwater station."""
+        stations = await self.async_get_groundwater_stations([code_bss])
+
+        if not stations:
+            raise HubeauResponseError(f"Station {code_bss} not found")
+
+        return stations[0]
+
+    async def async_get_groundwater_series(self, code_bss: str) -> list[dict[str, Any]]:
+        """Return the newest hourly levels of a groundwater station, newest first."""
+        data = await self._get_json(
+            PIEZOMETRY_BASE_URL,
+            PIEZOMETRY_SERIES_ENDPOINT,
+            {
+                "code_bss": code_bss,
+                "sort": "desc",
+                "size": GROUNDWATER_SERIES_ROWS,
+                "fields": "date_mesure,niveau_eau_ngf",
             },
         )
 

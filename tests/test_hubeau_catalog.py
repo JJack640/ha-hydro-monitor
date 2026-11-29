@@ -10,7 +10,10 @@ from custom_components.hydro_monitor.models import HydroMeasurementType
 from custom_components.hydro_monitor.providers.hubeau.api import (
     HubeauConnectionError,
 )
-from custom_components.hydro_monitor.providers.hubeau.catalog import HubeauCatalog
+from custom_components.hydro_monitor.providers.hubeau.catalog import (
+    HubeauCatalog,
+    _StationCache,
+)
 from tests import hubeau_fixtures as fixtures
 
 WATER_LEVEL = HydroMeasurementType.WATER_LEVEL
@@ -45,12 +48,11 @@ def _catalog(
             if national is not None
             else fixtures.national_sample()["data"]
         )
-    catalog._store = MagicMock()
-    catalog._store.async_load = AsyncMock(return_value=cached)
-    catalog._store.async_save = AsyncMock()
-    catalog._stations = []
-    catalog._loaded_at = None
-    catalog._cache_loaded = False
+    store = MagicMock()
+    store.async_load = AsyncMock(return_value=cached)
+    store.async_save = AsyncMock()
+    catalog._hydro_cache = _StationCache(store)
+    catalog._groundwater_cache = _StationCache(MagicMock())
     return catalog
 
 
@@ -211,12 +213,12 @@ async def test_records_without_a_code_are_ignored() -> None:
 
 
 @pytest.mark.asyncio
-async def test_groundwater_is_not_offered_yet() -> None:
-    """Test a type Hub'Eau hydrometry does not deliver asks for nothing."""
+async def test_spring_discharge_is_not_offered() -> None:
+    """Test a type Hub'Eau does not deliver asks for nothing."""
     catalog = _catalog()
 
     result = await catalog.async_nearby_stations(
-        HydroMeasurementType.GROUNDWATER_LEVEL, **STRASBOURG, limit=25
+        HydroMeasurementType.SPRING_DISCHARGE, **STRASBOURG, limit=25
     )
 
     assert result == []
@@ -355,12 +357,12 @@ async def test_search_without_matches_does_not_check_for_data() -> None:
 
 
 @pytest.mark.asyncio
-async def test_groundwater_search_is_not_offered() -> None:
-    """Test no name search for a type this provider does not serve yet."""
+async def test_search_for_a_type_hubeau_does_not_serve_asks_nothing() -> None:
+    """Test no name search for spring discharge."""
     catalog = _catalog()
 
     assert await catalog.async_search_stations(
-        HydroMeasurementType.GROUNDWATER_LEVEL, "rhin", **STRASBOURG, limit=10
+        HydroMeasurementType.SPRING_DISCHARGE, "rhin", **STRASBOURG, limit=10
     ) == []
     catalog._client.async_get_all_stations.assert_not_awaited()
 
@@ -378,7 +380,7 @@ async def test_national_list_is_downloaded_once_and_persisted() -> None:
     await catalog.async_search_stations(WATER_LEVEL, "kehl", **STRASBOURG, limit=5)
 
     catalog._client.async_get_all_stations.assert_awaited_once()
-    (saved,) = catalog._store.async_save.await_args.args
+    (saved,) = catalog._hydro_cache.store.async_save.await_args.args
     assert datetime.fromisoformat(saved["loaded_at"]).tzinfo is not None
     assert len(saved["stations"]) == len(fixtures.national_sample()["data"])
 
@@ -431,7 +433,7 @@ async def test_stale_list_is_kept_when_the_refresh_fails(
 
     assert result
     assert "using the cached one" in caplog.text
-    catalog._store.async_save.assert_not_awaited()
+    catalog._hydro_cache.store.async_save.assert_not_awaited()
 
 
 @pytest.mark.asyncio

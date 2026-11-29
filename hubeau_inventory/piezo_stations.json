@@ -1,0 +1,94 @@
+{
+  "api_version": "1.4.3",
+  "count": 6,
+  "data": [
+    {
+      "altitude_station": "234.08",
+      "code_bss": "02713X0105/PZ1",
+      "codes_masse_eau_edl": [
+        "CG117"
+      ],
+      "libelle_pe": "CHAMP DE FRACTURES DE SAVERNE À GRESSWILLER (PZ1)",
+      "nom_commune": "Gresswiller",
+      "noms_masse_eau_edl": [
+        "Champ de fractures alsacien de Saverne"
+      ],
+      "x": 7.415360799,
+      "y": 48.520713416
+    },
+    {
+      "altitude_station": "210.0",
+      "code_bss": "02332X0198/F3",
+      "codes_masse_eau_edl": [
+        "CG105"
+      ],
+      "libelle_pe": "GRÈS VOSGIEN À HAEGEN",
+      "nom_commune": "Haegen",
+      "noms_masse_eau_edl": [
+        "Grès du Trias inférieur au nord de la faille de Vittel"
+      ],
+      "x": 7.311970754,
+      "y": 48.714388864
+    },
+    {
+      "altitude_station": "234.21",
+      "code_bss": "02713X0132/PZ-8",
+      "codes_masse_eau_edl": [
+        "CG117"
+      ],
+      "libelle_pe": "CHAMP DE FRACTURES DE SAVERNE À GRESSWILLER (PZ8)",
+      "nom_commune": "Gresswiller",
+      "noms_masse_eau_edl": [
+        "Champ de fractures alsacien de Saverne"
+      ],
+      "x": 7.415423674,
+      "y": 48.520719186
+    },
+    {
+      "altitude_station": "264.0",
+      "code_bss": "01686X0100/F",
+      "codes_masse_eau_edl": [
+        "CG105"
+      ],
+      "libelle_pe": "GRÈS VOSGIEN EN PARTIE LIBRE À NIEDERSTEINBACH",
+      "nom_commune": "Niedersteinbach",
+      "noms_masse_eau_edl": [
+        "Grès du Trias inférieur au nord de la faille de Vittel"
+      ],
+      "x": 7.711815613,
+      "y": 49.030100021
+    },
+    {
+      "altitude_station": "302.72",
+      "code_bss": "02327X0032/F",
+      "codes_masse_eau_edl": [
+        "CG105"
+      ],
+      "libelle_pe": "Grès du Trias inférieur affleurant à VOYER",
+      "nom_commune": "Voyer",
+      "noms_masse_eau_edl": [
+        "Grès du Trias inférieur au nord de la faille de Vittel"
+      ],
+      "x": 7.079600689,
+      "y": 48.652400227
+    },
+    {
+      "altitude_station": "302.28",
+      "code_bss": "01673X0009/F",
+      "codes_masse_eau_edl": [
+        "CG105"
+      ],
+      "libelle_pe": "Grès du Trias inférieur (GTI) à SCHORBACH  ",
+      "nom_commune": "Schorbach",
+      "noms_masse_eau_edl": [
+        "Grès du Trias inférieur au nord de la faille de Vittel"
+      ],
+      "x": 7.405802437,
+      "y": 49.079250425
+    }
+  ],
+  "first": "https://hubeau.eaufrance.fr/api/v1/niveaux_nappes/stations?code_bss=01673X0009/F,01686X0100/F,02327X0032/F,02332X0198/F3,02713X0105/PZ1,02713X0132/PZ-8&format=json&fields=code_bss,libelle_pe,nom_commune,x,y,altitude_station,noms_masse_eau_edl,codes_masse_eau_edl&page=1&size=6",
+  "last": null,
+  "next": null,
+  "prev": null
+}

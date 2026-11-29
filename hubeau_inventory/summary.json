@@ -5,6 +5,18 @@
     "longitude": 7.75,
     "radius_km": 25
   },
+  "groundwater": {
+    "bbox": "7.0,48.0,8.5,49.2",
+    "captured_at": "2026-11-23T20:35:49.042587+00:00",
+    "real_time_stations": [
+      "01673X0009/F",
+      "01686X0100/F",
+      "02327X0032/F",
+      "02332X0198/F3",
+      "02713X0105/PZ1",
+      "02713X0132/PZ-8"
+    ]
+  },
   "in_service_in_radius": 16,
   "national_in_service": 4213,
   "sample_stations": {

@@ -9,7 +9,7 @@ from typing import Any
 from ...models import HydroMeasurementType, HydroObservation, HydroStation
 from .api import HubeauClient, HubeauError
 from .const import HISTORY_REFRESH, HYDRO_TO_HUBEAU_GRANDEUR
-from .mapper import observation_from_hubeau
+from .mapper import groundwater_observation_from_hubeau, observation_from_hubeau
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -70,3 +70,28 @@ class HubeauObservationFetcher:
                 self._history_loaded_at = time.monotonic()
 
         return observation_from_hubeau(self.measurement_type, self._history, latest)
+
+
+class HubeauGroundwaterFetcher:
+    """Produces the Hub'Eau observation for one groundwater station.
+
+    One request returns the last ~33 days of hourly levels: the newest gives
+    the value, the whole series the trends and extremes. A failed request
+    raises `HubeauError` (there is no extra data to fall back on).
+    """
+
+    def __init__(self, client: HubeauClient, station: HydroStation) -> None:
+        """Initialize the fetcher."""
+        self.client = client
+        self.station = station
+        self.measurement_type = HydroMeasurementType.GROUNDWATER_LEVEL
+
+    async def async_update(self) -> HydroObservation:
+        """Fetch and map the groundwater series."""
+        series = await self.client.async_get_groundwater_series(
+            self.station.station_id
+        )
+
+        return groundwater_observation_from_hubeau(
+            series, self.station.elevation_ground
+        )

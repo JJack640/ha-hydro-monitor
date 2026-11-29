@@ -29,6 +29,19 @@ PIEZOMETRY_BASE_URL: Final = "https://hubeau.eaufrance.fr/api/v1/niveaux_nappes"
 STATIONS_ENDPOINT: Final = "referentiel/stations"
 OBSERVATIONS_ENDPOINT: Final = "observations_tr"
 
+PIEZOMETRY_STATIONS_ENDPOINT: Final = "stations"
+PIEZOMETRY_SERIES_ENDPOINT: Final = "chroniques_tr"
+
+# Every measurement type Hub'Eau serves: the two hydrometry quantities and the
+# groundwater level.
+HUBEAU_MEASUREMENT_TYPES: Final = frozenset(
+    {
+        HydroMeasurementType.WATER_LEVEL,
+        HydroMeasurementType.DISCHARGE,
+        HydroMeasurementType.GROUNDWATER_LEVEL,
+    }
+)
+
 # Hydro Monitor measurement type -> Hub'Eau `grandeur_hydro`.
 HYDRO_TO_HUBEAU_GRANDEUR: Final = {
     HydroMeasurementType.WATER_LEVEL: "H",
@@ -58,6 +71,51 @@ STATION_FIELDS: Final = (
     "latitude_station",
     "longitude_station",
 )
+
+# Groundwater stations (piezometry): the station list has `date_fin_mesure`,
+# but that includes stations ADES only updates every few days, which have no
+# real-time series. The real-time series itself tells which stations deliver:
+# one request for the area, rows of the last day, one row per station and hour.
+# 24 hours because some stations report with a delay of half a day.
+GROUNDWATER_PROBE_WINDOW: Final = timedelta(hours=24)
+GROUNDWATER_STATION_FIELDS: Final = (
+    "code_bss",
+    "libelle_pe",
+    "nom_commune",
+    "x",
+    "y",
+    "altitude_station",
+    "noms_masse_eau_edl",
+    "codes_masse_eau_edl",
+)
+# The real-time groundwater stations of the whole country, for the name search.
+# The API refuses to page past 20000 rows, and a day of every station is about
+# 40000 rows, so metropolitan France (incl. Corsica) is asked in 24 boxes
+# (min longitude, min latitude, max longitude, max latitude) of at most ~7000
+# rows each; a box that still overflows is split further.
+_FRANCE_LONGITUDES: Final = (-5.5, -2.9, -0.3, 2.3, 4.9, 7.5, 10.0)
+_FRANCE_LATITUDES: Final = (41.0, 43.6, 46.2, 48.8, 51.5)
+FRANCE_TILES: Final = tuple(
+    (
+        _FRANCE_LONGITUDES[i],
+        _FRANCE_LATITUDES[j],
+        _FRANCE_LONGITUDES[i + 1],
+        _FRANCE_LATITUDES[j + 1],
+    )
+    for i in range(len(_FRANCE_LONGITUDES) - 1)
+    for j in range(len(_FRANCE_LATITUDES) - 1)
+)
+MAX_PARALLEL_REQUESTS: Final = 4
+MAX_TILE_SPLITS: Final = 3
+
+# Hourly values: 800 rows are about 33 days, which covers the 7-day trend and
+# a 27-day extreme like the hydrometry entries.
+GROUNDWATER_SERIES_ROWS: Final = 800
+GROUNDWATER_UNIT: Final = "m NGF"
+GROUNDWATER_DEPTH_UNIT: Final = "m"
+# A station code is up to ~16 characters: 100 per request keep the URL below its
+# 2083 character limit (checked live with 120).
+MAX_GROUNDWATER_CODES_PER_REQUEST: Final = 100
 
 # A station that reported within this window counts as delivering data. The
 # station list does not say whether a station has H and/or Q, and several
@@ -89,12 +147,21 @@ UPDATE_INTERVAL: Final = timedelta(minutes=30)
 # used up, Hub'Eau counts as unavailable and the other providers fill the list.
 NEARBY_BUDGET_SECONDS: Final = 20
 SEARCH_BUDGET_SECONDS: Final = 45  # includes the first download of the list
+# The first groundwater search downloads ~60 small requests (about 5 seconds when
+# Hub'Eau answers, three times as long when it hangs now and then).
+GROUNDWATER_SEARCH_BUDGET_SECONDS: Final = 60
 
 # Hub'Eau sometimes lets a request hang (about one in five to ten), so the
 # timeout is short and a failed request is tried once more.
 REQUEST_TIMEOUT_SECONDS: Final = 30
 REQUEST_RETRIES: Final = 1
 RETRY_DELAY_SECONDS: Final = 1.0
+
+# The groundwater catalog asks for many small, usually fast answers (0.1-3 s) at
+# once, so a hang would almost always be hit: it is cut off after 12 seconds and
+# the request is tried up to twice more.
+BULK_REQUEST_TIMEOUT_SECONDS: Final = 12
+BULK_REQUEST_RETRIES: Final = 2
 
 LICENSE_NAME: Final = "Licence Ouverte (Etalab)"
 
@@ -104,3 +171,6 @@ INSTITUTION_HYDRO: Final = "Hub'Eau · PHyC / Service Central Vigicrues"
 INSTITUTION_GROUNDWATER: Final = "Hub'Eau · ADES (BRGM)"
 
 STATION_PAGE_URL: Final = "https://hydro.eaufrance.fr/stationhydro/{code_station}/fiche"
+GROUNDWATER_STATION_PAGE_URL: Final = (
+    "https://ades.eaufrance.fr/Fiche/PtEau?Code={code_bss}"
+)

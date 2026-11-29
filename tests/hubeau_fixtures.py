@@ -40,3 +40,24 @@ def history(station: str, grandeur: str) -> list[dict[str, Any]]:
 def national_sample() -> dict[str, Any]:
     """Return a sample of the national list with its total count."""
     return load("stations_national_sample.json")
+
+
+# Groundwater (piezometry): two real-time stations of an Alsace box.
+SCHORBACH = "01673X0009/F"  # measurement mark at ground level
+VOYER = "02327X0032/F"
+PIEZO_BBOX = (7.0, 48.0, 8.5, 49.2)
+
+
+def piezo_active() -> list[dict[str, Any]]:
+    """Return the series rows (code and position) of the last day."""
+    return load("piezo_active.json")["data"]
+
+
+def piezo_stations() -> list[dict[str, Any]]:
+    """Return the details of the six real-time stations of the box."""
+    return load("piezo_stations.json")["data"]
+
+
+def piezo_series(code: str) -> list[dict[str, Any]]:
+    """Return the hourly series of a station, newest first."""
+    return load(f"piezo_series_{code.replace('/', '_')}.json")["data"]

@@ -7,11 +7,20 @@ from dataclasses import replace
 from datetime import datetime
 from typing import Any, Final
 
-from ...models import HydroMeasurementType, HydroObservation, HydroStation
+from ...models import (
+    HydroDerivedValue,
+    HydroMeasurementType,
+    HydroObservation,
+    HydroStation,
+)
 from ..series import as_float, observation_from_series, parse_timestamp
 from .const import (
+    GROUNDWATER_DEPTH_UNIT,
+    GROUNDWATER_STATION_PAGE_URL,
+    GROUNDWATER_UNIT,
     HUBEAU_DIVISOR,
     HUBEAU_UNIT,
+    INSTITUTION_GROUNDWATER,
     INSTITUTION_HYDRO,
     LICENSE_NAME,
     STATION_PAGE_URL,
@@ -61,7 +70,7 @@ def station_from_hubeau(
     return HydroStation(
         provider="hubeau",
         station_id=code,
-        name=data.get("libelle_station") or code,
+        name=_clean(data.get("libelle_station")) or code,
         measurement_types=measurement_types,
         latitude=as_float(data.get("latitude_station")),
         longitude=as_float(data.get("longitude_station")),
@@ -105,4 +114,88 @@ def observation_from_hubeau(
     return replace(
         observation,
         quality_flag=quality if isinstance(quality, str) and quality else None,
+    )
+
+
+def _clean(text: Any) -> str | None:
+    """Return a name without the padding the station lists leave on it."""
+    if not isinstance(text, str):
+        return None
+
+    return " ".join(text.split()) or None
+
+
+def _first_text(value: Any) -> str | None:
+    """Return the first non-empty string of a list, or None."""
+    if not isinstance(value, list):
+        return None
+
+    return next((item for item in value if isinstance(item, str) and item), None)
+
+
+def groundwater_station_from_hubeau(
+    data: dict[str, Any],
+    distance_km: float | None = None,
+) -> HydroStation:
+    """Map a Hub'Eau piezometry station.
+
+    `altitude_station` is the ground level, which the depth below ground is
+    calculated from. The station list writes it as text, the series as a
+    number; both are accepted.
+    """
+    code = str(data["code_bss"])
+    commune = data.get("nom_commune")
+
+    return HydroStation(
+        provider="hubeau",
+        station_id=code,
+        name=_clean(data.get("libelle_pe")) or code,
+        measurement_types=(HydroMeasurementType.GROUNDWATER_LEVEL,),
+        latitude=as_float(data.get("y")),
+        longitude=as_float(data.get("x")),
+        country_code="FR",
+        locality=commune if isinstance(commune, str) and commune else None,
+        elevation_ground=as_float(data.get("altitude_station")),
+        elevation_system="NGF",
+        hydrogeological_region=_first_text(data.get("noms_masse_eau_edl")),
+        hydrogeological_region_code=_first_text(data.get("codes_masse_eau_edl")),
+        institution=INSTITUTION_GROUNDWATER,
+        license_name=LICENSE_NAME,
+        source_url=GROUNDWATER_STATION_PAGE_URL.format(code_bss=code),
+        distance_km=distance_km,
+    )
+
+
+def groundwater_observation_from_hubeau(
+    series: list[dict[str, Any]],
+    elevation_ground: float | None,
+) -> HydroObservation:
+    """Map the hourly groundwater levels (metres above sea level, NGF).
+
+    The depth below ground is the ground level minus the water level. Hub'Eau's
+    own `profondeur_nappe` is measured from the top of the piezometer, which
+    sits up to a metre or two above or below the ground, so it is not used.
+    """
+    points: dict[datetime, float] = {}
+
+    for row in series:
+        timestamp = parse_timestamp(row.get("date_mesure"))
+        level = as_float(row.get("niveau_eau_ngf"))
+
+        if timestamp is not None and level is not None:
+            points[timestamp] = level
+
+    observation = observation_from_series(
+        HydroMeasurementType.GROUNDWATER_LEVEL, list(points.items()), GROUNDWATER_UNIT
+    )
+
+    if observation.value is None or elevation_ground is None:
+        return observation
+
+    return replace(
+        observation,
+        depth_below_ground=HydroDerivedValue(
+            value=round(elevation_ground - observation.value, 3),
+            unit=GROUNDWATER_DEPTH_UNIT,
+        ),
     )

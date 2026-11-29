@@ -58,7 +58,10 @@ def test_unknown_provider_raises_key_error() -> None:
             HydroMeasurementType.WATER_LEVEL,
             [NIWIS_PROVIDER, PEGELONLINE_PROVIDER, HUBEAU_PROVIDER],
         ),
-        (HydroMeasurementType.GROUNDWATER_LEVEL, [NIWIS_PROVIDER]),
+        (
+                HydroMeasurementType.GROUNDWATER_LEVEL,
+                [NIWIS_PROVIDER, HUBEAU_PROVIDER],
+            ),
         (HydroMeasurementType.SPRING_DISCHARGE, [NIWIS_PROVIDER]),
     ],
 )
@@ -342,7 +345,11 @@ def test_hubeau_definition() -> None:
     assert HUBEAU_PROVIDER.name == "Hub'Eau"
     assert HUBEAU_PROVIDER.update_interval == timedelta(minutes=30)
     assert HUBEAU_PROVIDER.measurement_types == frozenset(
-        {HydroMeasurementType.WATER_LEVEL, HydroMeasurementType.DISCHARGE}
+        {
+            HydroMeasurementType.WATER_LEVEL,
+            HydroMeasurementType.DISCHARGE,
+            HydroMeasurementType.GROUNDWATER_LEVEL,
+        }
     )
 
 
