@@ -19,6 +19,16 @@
   },
   "in_service_in_radius": 16,
   "national_in_service": 4213,
+  "reference": {
+    "captured_at": "2026-11-29T20:40:45.471519+00:00",
+    "obs_elab_HIXnJ_rows": 5080,
+    "obs_elab_QIXnJ_rows": 4937,
+    "obs_elab_QmnJ_rows": 4935,
+    "recent_H_rows": 32,
+    "recent_Q_rows": 0,
+    "vigicrues_H_points": 60,
+    "vigicrues_Q_points": 29
+  },
   "sample_stations": {
     "A053074201": "Le ruisseau le Heulachgraben à Friesenheim",
     "A060005050": "Le Rhin en Allemagne [Kehl-Kronenhof]"

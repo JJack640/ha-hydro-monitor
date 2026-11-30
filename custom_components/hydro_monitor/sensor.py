@@ -22,7 +22,12 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from . import HydroMonitorConfigEntry
-from .const import DOMAIN, MEASUREMENT_STALE_AFTER, PROVIDER_PEGELONLINE
+from .const import (
+    DOMAIN,
+    MEASUREMENT_STALE_AFTER,
+    PROVIDER_HUBEAU,
+    PROVIDER_PEGELONLINE,
+)
 from .coordinator import HydroMonitorCoordinator
 from .localization import (
     device_display_name,
@@ -32,6 +37,7 @@ from .localization import (
 )
 from .models import HydroMeasurementType, HydroObservation
 from .providers import get_provider
+from .providers.reference import HISTORY_CLASS_OPTIONS, history_class, rank
 from .providers.niwis.const import (
     CALENDAR_DAY_STATISTIC_MEASUREMENT_TYPES,
     DECILES_MEASUREMENT_TYPES,
@@ -197,6 +203,50 @@ def _percent_of_statistic(key: str) -> Callable[[HydroObservation], float | None
     return _value
 
 
+def _percentile_rank(observation: HydroObservation) -> float | None:
+    """Return the share of days of the station's history that were lower."""
+    if observation.reference is None or observation.value is None:
+        return None
+
+    return round(rank(observation.reference, observation.value), 1)
+
+
+def _history_class(observation: HydroObservation) -> str | None:
+    """Return the part of the station's history the value falls in."""
+    percentile = _percentile_rank(observation)
+
+    return history_class(percentile) if percentile is not None else None
+
+
+def _reference_attributes(observation: HydroObservation) -> dict[str, Any]:
+    """Return what the station's history is made of, or why there is none."""
+    reference = observation.reference
+
+    if reference is None:
+        return {
+            "reference_status": (
+                "unavailable" if observation.reference_error else "calculating"
+            ),
+            "reference_error": observation.reference_error,
+        }
+
+    return {
+        "reference_status": "ready",
+        "reference_error": None,
+        "reference_quantity": reference.quantity,
+        "reference_days": reference.days,
+        "reference_years": reference.years,
+        "reference_start": reference.start.isoformat(),
+        "reference_end": reference.end.isoformat(),
+        "reference_median": round(reference.median, 3),
+        "reference_minimum": reference.minimum,
+        "reference_maximum": reference.maximum,
+        "reference_maximum_date": reference.maximum_date.isoformat(),
+        "reliable_up_to_percentile": reference.reliable_up_to,
+        "excluded_values": reference.excluded,
+    }
+
+
 def _decile(index: int) -> Callable[[HydroObservation], float | None]:
     """Return a value_fn reading one decile threshold point."""
 
@@ -336,6 +386,28 @@ SENSOR_DESCRIPTIONS = (
         device_class=SensorDeviceClass.ENUM,
         options=TREND_STATE_OPTIONS,
         value_fn=trend_state,
+        unit_fn=lambda observation: None,
+    ),
+    HydroSensorEntityDescription(
+        key="percentile_rank",
+        translation_key="percentile_rank",
+        name=None,
+        icon="mdi:chart-bell-curve-cumulative",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        providers=frozenset({PROVIDER_HUBEAU}),
+        value_fn=_percentile_rank,
+        unit_fn=lambda observation: PERCENTAGE,
+    ),
+    HydroSensorEntityDescription(
+        key="history_class",
+        translation_key="history_class",
+        name=None,
+        icon="mdi:chart-histogram",
+        device_class=SensorDeviceClass.ENUM,
+        options=HISTORY_CLASS_OPTIONS,
+        providers=frozenset({PROVIDER_HUBEAU}),
+        value_fn=_history_class,
         unit_fn=lambda observation: None,
     ),
     HydroSensorEntityDescription(
@@ -1123,6 +1195,8 @@ class HydroObservationSensor(HydroBaseSensor):
                 "raw_value": observation.low_water_class_raw,
                 "error": observation.low_water_class_error,
             }
+        elif key in ("percentile_rank", "history_class"):
+            attrs = _reference_attributes(observation)
         elif key == "level_state":
             attrs = {
                 "raw_value": observation.level_state_raw,

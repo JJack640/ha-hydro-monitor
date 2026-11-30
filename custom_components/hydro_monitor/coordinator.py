@@ -45,9 +45,26 @@ class HydroMonitorCoordinator(DataUpdateCoordinator[HydroObservation]):
             config_entry=entry,
         )
 
+        # A fetcher that works in the background (Hub'Eau's station history)
+        # says when it has something new, so that it shows without waiting for
+        # the next poll.
+        if hasattr(self.fetcher, "on_data_ready"):
+            self.fetcher.on_data_ready = lambda: hass.async_create_task(
+                self.async_request_refresh()
+            )
+
     async def _async_update_data(self) -> HydroObservation:
         """Fetch the latest observation from the station's provider."""
         try:
             return await self.fetcher.async_update()
         except ProviderError as err:
             raise UpdateFailed(str(err)) from err
+
+    async def async_shutdown(self) -> None:
+        """Stop the coordinator and the fetcher's background work."""
+        await super().async_shutdown()
+
+        shutdown = getattr(self.fetcher, "async_shutdown", None)
+
+        if shutdown is not None:
+            await shutdown()

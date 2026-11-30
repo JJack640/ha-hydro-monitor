@@ -67,6 +67,21 @@
           "strong_falling": "Stark fallend"
         }
       },
+      "percentile_rank": {
+        "name": "Perzentil in der Stationshistorie"
+      },
+      "history_class": {
+        "name": "Einordnung in der Stationshistorie",
+        "state": {
+          "very_low": "Sehr niedrig",
+          "low": "Niedrig",
+          "normal": "Normal",
+          "elevated": "Erhöht",
+          "high": "Hoch",
+          "very_high": "Sehr hoch",
+          "extreme": "Extrem"
+        }
+      },
       "level_state": {
         "name": "Wasserstand zu MNW/MHW",
         "state": {

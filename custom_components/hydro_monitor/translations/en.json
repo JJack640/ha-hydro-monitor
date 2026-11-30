@@ -67,6 +67,21 @@
           "strong_falling": "Strongly falling"
         }
       },
+      "percentile_rank": {
+        "name": "Percentile in station history"
+      },
+      "history_class": {
+        "name": "Class in station history",
+        "state": {
+          "very_low": "Very low",
+          "low": "Low",
+          "normal": "Normal",
+          "elevated": "Elevated",
+          "high": "High",
+          "very_high": "Very high",
+          "extreme": "Extreme"
+        }
+      },
       "level_state": {
         "name": "Water level vs. mean low/high",
         "state": {

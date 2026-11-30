@@ -724,10 +724,14 @@ def test_depth_sensor_only_on_groundwater_entries() -> None:
 
     assert "depth_below_ground" in groundwater
     assert water_level == discharge
-    assert groundwater == (water_level - {"change_1h"}) | {"depth_below_ground"}
+    assert groundwater == (
+        water_level - {"change_1h", "percentile_rank", "history_class"}
+    ) | {"depth_below_ground"}
     assert "depth_below_ground" not in water_level
-    # Hourly values, mostly updated once a day: no 1-hour trend.
-    assert "change_1h" in water_level and "change_1h" not in groundwater
+    # Hourly values, mostly updated once a day: no 1-hour trend, no ranking yet.
+    for key in ("change_1h", "percentile_rank", "history_class"):
+        assert key in water_level
+        assert key not in groundwater
 
 
 def test_the_fetcher_matches_the_type() -> None:

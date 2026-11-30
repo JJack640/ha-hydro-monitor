@@ -347,3 +347,35 @@ async def test_config_entry_diagnostics():
     assert diagnostics["station"]["historical_low_discharge_date"] is None
     assert diagnostics["station"]["historical_low_water_level"] is None
     assert diagnostics["station"]["historical_low_water_level_date"] is None
+
+
+def test_station_history_diagnostics() -> None:
+    """Test the support dump says what the station history is made of, or why not."""
+    from custom_components.hydro_monitor.diagnostics import _station_history_diagnostics
+    from custom_components.hydro_monitor.providers.hubeau.mapper import (
+        reference_from_hubeau,
+    )
+    from tests import hubeau_fixtures as fixtures
+
+    reference, _ = reference_from_hubeau(
+        fixtures.obs_elab("HIXnJ"), HydroMeasurementType.WATER_LEVEL, "HIXnJ"
+    )
+    with_history = HydroObservation(
+        HydroMeasurementType.WATER_LEVEL, 118.0, "cm", date(2026, 11, 29), reference=reference
+    )
+    without = HydroObservation(
+        HydroMeasurementType.DISCHARGE,
+        1.0,
+        "m³/s",
+        date(2026, 11, 29),
+        reference_error="only 1079 usable daily values",
+    )
+
+    kept = _station_history_diagnostics(with_history)
+    assert kept["available"] is True and kept["quantity"] == "HIXnJ"
+    assert kept["days"] == 5016 and kept["excluded_values"] == 64
+    assert "percentiles" not in kept  # the table stays out of the dump
+    assert _station_history_diagnostics(without) == {
+        "available": False,
+        "error": "only 1079 usable daily values",
+    }

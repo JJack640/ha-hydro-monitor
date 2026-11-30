@@ -4,17 +4,20 @@ from __future__ import annotations
 
 import re
 from dataclasses import replace
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Final
 
 from ...models import (
     HydroDerivedValue,
     HydroMeasurementType,
     HydroObservation,
+    HydroReference,
     HydroStation,
 )
+from ..reference import MIN_DAYS, build_reference
 from ..series import as_float, observation_from_series, parse_timestamp
 from .const import (
+    DOUBTFUL_QUALIFICATION,
     GROUNDWATER_DEPTH_UNIT,
     GROUNDWATER_STATION_PAGE_URL,
     GROUNDWATER_UNIT,
@@ -23,6 +26,7 @@ from .const import (
     INSTITUTION_GROUNDWATER,
     INSTITUTION_HYDRO,
     LICENSE_NAME,
+    REFERENCE_STATUSES,
     STATION_PAGE_URL,
 )
 
@@ -126,6 +130,64 @@ def _clean(text: Any) -> str | None:
         return None
 
     return " ".join(text.split()) or None
+
+
+def reference_from_hubeau(
+    rows: list[dict[str, Any]],
+    measurement_type: HydroMeasurementType,
+    quantity: str,
+) -> tuple[HydroReference | None, str | None]:
+    """Build the station's reference from the daily values of `obs_elab`.
+
+    Returns the reference, or None and the reason there is none. A value counts
+    when its validation status is "pre-validated" or "validated" (or absent) and
+    its qualification is not "doubtful". Values are converted from mm and l/s to
+    cm and m³/s.
+    """
+    divisor = HUBEAU_DIVISOR[measurement_type]
+    values: list[tuple[date, float]] = []
+    excluded = 0
+
+    for row in rows:
+        value = as_float(row.get("resultat_obs_elab"))
+        day_text = row.get("date_obs_elab")
+
+        if value is None or not isinstance(day_text, str):
+            continue
+
+        status = row.get("code_statut")
+        qualification = row.get("code_qualification")
+
+        if (status is not None and status not in REFERENCE_STATUSES) or (
+            qualification == DOUBTFUL_QUALIFICATION
+        ):
+            excluded += 1
+            continue
+
+        try:
+            day = date.fromisoformat(day_text[:10])
+        except ValueError:
+            continue
+
+        values.append((day, value / divisor))
+
+    if not rows:
+        return None, f"no daily values ({quantity}) are published for this station"
+
+    reference = build_reference(
+        values,
+        quantity=quantity,
+        unit=HUBEAU_UNIT[measurement_type],
+        excluded=excluded,
+    )
+
+    if reference is None:
+        return None, (
+            f"only {len(values)} usable daily values ({quantity}; {excluded} not "
+            f"validated or doubtful), at least {MIN_DAYS} needed"
+        )
+
+    return reference, None
 
 
 def _first_text(value: Any) -> str | None:

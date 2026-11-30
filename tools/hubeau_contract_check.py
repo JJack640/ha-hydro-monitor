@@ -12,6 +12,8 @@ groundwater stations) and verifies what the provider relies on:
   Kehl (the API does not name its units, so the magnitudes are checked: water
   level in mm, discharge in l/s), the 27-day hourly history,
 * the newest hours at the stations' own pace (the value and the 1-hour trend),
+* the daily history of 30 years (`obs_elab`) and the vocabulary of its status and
+  qualification codes, which the station history filters on,
 * Vigicrues, the undocumented JSON service the provider falls back on when
   Hub'Eau does not answer (series shape, ordering, magnitude),
 * piezometry v1: the real-time stations of an area, their details and the
@@ -59,10 +61,17 @@ _REQUIRED_GROUNDWATER_KEYS = ("code_bss", "libelle_pe", "x", "y")
 # wide, but a switch to cm or m³/s lands far outside them.
 _KEHL_LEVEL_MM = (500, 9000)
 _KEHL_DISCHARGE_LS = (100_000, 6_000_000)
+# The Rhine at Strasbourg, whose daily history is long (since 2013) and which
 # Vigicrues serves too.
 HISTORY_STATION = "A061005051"
 # Daily maxima of its water level, in mm (seen: 930-3300).
 _STRASBOURG_DAILY_LEVEL_MM = (300, 9000)
+# Sandre nomenclatures: status 510 (0 none, 4 raw, 8 corrected, 12 pre-validated,
+# 16 validated), qualification 508 (0 unknown, 12 doubtful, 16 not qualified,
+# 20 good). The station history keeps statuses 12 and 16 and drops qualification
+# 12; a new code would change what it keeps without anyone noticing.
+KNOWN_STATUSES = frozenset({0, 4, 8, 12, 16})
+KNOWN_QUALIFICATIONS = frozenset({0, 12, 16, 20})
 MINIMUM_RECENT_ROWS = 4  # the 1-hour trend needs four points
 # Vigicrues' water level of the Rhine at Strasbourg after conversion to mm.
 _VIGICRUES_LEVEL_MM = (200, 12000)
@@ -221,6 +230,65 @@ def check_recent(label: str, rows: Any) -> list[str]:
     return []
 
 
+def check_daily_history(
+    label: str, rows: Any, *, minimum_days: int, bounds: tuple[float, float]
+) -> list[str]:
+    """Return the problems with the daily values (`obs_elab`) of a station."""
+    if not isinstance(rows, list) or len(rows) < minimum_days:
+        count = len(rows) if isinstance(rows, list) else "no"
+        return [f"{label}: expected at least {minimum_days} daily values, got {count}"]
+
+    problems: list[str] = []
+    statuses: set[Any] = set()
+    qualifications: set[Any] = set()
+    without_codes = 0
+    low, high = bounds
+
+    for row in rows:
+        if not isinstance(row, dict):
+            return [f"{label}: row is not an object: {row!r}"]
+
+        try:
+            datetime.fromisoformat(str(row.get("date_obs_elab")))
+        except ValueError:
+            return [f"{label}: unreadable date {row.get('date_obs_elab')!r}"]
+
+        value = row.get("resultat_obs_elab")
+
+        if value is not None and not _is_number(value):
+            return [f"{label}: non-numeric value {value!r}"]
+
+        if _is_number(value) and not low <= value <= high:
+            return [
+                f"{label}: value {value} outside the plausible {low}-{high} "
+                "(did the unit change?)"
+            ]
+
+        if "code_statut" not in row or "code_qualification" not in row:
+            without_codes += 1
+
+        statuses.add(row.get("code_statut"))
+        qualifications.add(row.get("code_qualification"))
+
+    if without_codes > len(rows) // 2:
+        problems.append(
+            f"{label}: code_statut / code_qualification missing in {without_codes} "
+            "rows (the station history filters on them)"
+        )
+
+    unknown_statuses = statuses - KNOWN_STATUSES - {None}
+    unknown_qualifications = qualifications - KNOWN_QUALIFICATIONS - {None}
+
+    if unknown_statuses:
+        problems.append(f"{label}: unknown status code(s) {sorted(unknown_statuses)}")
+    if unknown_qualifications:
+        problems.append(
+            f"{label}: unknown qualification code(s) {sorted(unknown_qualifications)}"
+        )
+
+    return problems
+
+
 def check_vigicrues(label: str, rows: Any) -> list[str]:
     """Return the problems with Vigicrues' rows (the fallback; as the client maps them)."""
     problems = check_recent(label, rows)
@@ -367,6 +435,31 @@ async def _check_live() -> list[str]:
             problems.append(f"{REFERENCE_STATION}/H history request failed: {err}")
 
         # --- the newest hours, the history and the fallback ---------------------
+        label = f"{REFERENCE_STATION}/H recent"
+
+        try:
+            problems.extend(
+                check_recent(
+                    label, await client.async_get_recent(REFERENCE_STATION, "H")
+                )
+            )
+        except HubeauError as err:
+            problems.append(f"{label} request failed: {err}")
+
+        label = f"{HISTORY_STATION}/HIXnJ daily history"
+
+        try:
+            problems.extend(
+                check_daily_history(
+                    label,
+                    await client.async_get_daily_series(HISTORY_STATION, "HIXnJ"),
+                    minimum_days=1095,
+                    bounds=_STRASBOURG_DAILY_LEVEL_MM,
+                )
+            )
+        except HubeauError as err:
+            problems.append(f"{label} request failed: {err}")
+
         label = f"Vigicrues {HISTORY_STATION}/H"
 
         try:

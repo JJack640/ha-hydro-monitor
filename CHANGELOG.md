@@ -4,6 +4,46 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+What the other Hub'Eau integration ([`benlepa0/hubeau-ha`](https://github.com/benlepa0/hubeau-ha))
+does better, reworked and checked against the live services (see
+`docs/hubeau_reference.md`, "Prior art"). Nothing was copied.
+
+### Added
+
+- **1-hour trend** for PEGELONLINE and Hub'Eau gauges: the change within the last
+  hour, from a line fitted to that hour's measurements (a 12- or 24-hour mean hides a
+  flood rise). Only for a fresh measurement; follows the tide on tidal gauges. The
+  Hub'Eau update now asks for the last hours at the stations' own pace instead of one
+  value.
+- **Station history for Hub'Eau water level and discharge**: **Percentile in station
+  history** and **Class in station history** (very low to extreme) rank the current
+  value in the station's own validated daily values (up to 30 years, from `obs_elab`;
+  not validated and doubtful values left out; at least three years needed). Calculated
+  in the background and kept in storage, so setting up an entry never waits for it;
+  stations without a usable history say why in the sensors' attributes (the discharge
+  of the Rhine at Strasbourg is mostly doubtful). The classes are a convention, not
+  official indices.
+- **Vigicrues fallback** for Hub'Eau gauges: when Hub'Eau does not answer, the same
+  measurements come from Vigicrues, marked in the quality attribute. Vigicrues'
+  JSON service is undocumented, so it is a fallback only and the contract check
+  watches it.
+- The contract check covers the newest hours, the daily history (including the
+  vocabulary of its status and qualification codes) and the Vigicrues fallback.
+
+### Changed
+
+- Hub'Eau requests are cut off after 15 s and tried three times with a growing pause
+  (Hub'Eau hangs, answers 503 when asked fast, and served a web page instead of data
+  for a day on 2026-11-18); a web page instead of JSON is retried and explained. An
+  update has a 40 s budget, so a hanging Hub'Eau can no longer hold up the start of
+  Home Assistant for minutes.
+- Existing PEGELONLINE entries gain the 1-hour trend, and the Hub'Eau entries the
+  1-hour trend and the two station history sensors, when Home Assistant restarts.
+
+---
+
 ## v0.5.0-beta1 (2026-11-29)
 
 Pre-release: adds Hub'Eau (France) as a third data provider, for river gauges

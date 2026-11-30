@@ -103,3 +103,74 @@ def test_init_takes_fetcher_and_interval_from_the_stations_provider() -> None:
     assert init.call_args.kwargs["update_interval"] == timedelta(minutes=30)
     assert init.call_args.kwargs["name"] == "hydro_monitor_DESM_DEBY16607001_discharge"
     assert init.call_args.kwargs["config_entry"] is entry
+
+
+# --- a fetcher that works in the background -------------------------------------------
+
+
+def _coordinator_with(fetcher) -> HydroMonitorCoordinator:
+    provider = MagicMock(spec=ProviderDefinition)
+    provider.update_interval = timedelta(minutes=30)
+    provider.create_fetcher.return_value = fetcher
+    hass = MagicMock()
+
+    with (
+        patch.dict(PROVIDERS, {"other": provider}),
+        patch.object(DataUpdateCoordinator, "__init__", return_value=None),
+    ):
+        coordinator = HydroMonitorCoordinator(
+            hass, MagicMock(), _station("other"), HydroMeasurementType.DISCHARGE
+        )
+
+    coordinator.hass = hass
+    coordinator.async_request_refresh = AsyncMock()
+
+    return coordinator
+
+
+def test_a_fetcher_with_a_ready_hook_gets_the_coordinators_refresh() -> None:
+    """Test news from the background (the station history) shows without waiting."""
+
+    class Fetcher:
+        on_data_ready = None
+
+    fetcher = Fetcher()
+    coordinator = _coordinator_with(fetcher)
+
+    fetcher.on_data_ready()
+
+    coordinator.hass.async_create_task.assert_called_once()
+    # The scheduled coroutine is the coordinator's own refresh request.
+    scheduled = coordinator.hass.async_create_task.call_args.args[0]
+    scheduled.close()
+    coordinator.async_request_refresh.assert_called_once()
+
+
+def test_a_fetcher_without_the_hook_is_left_alone() -> None:
+    fetcher = MagicMock(spec=["async_update"])
+
+    _coordinator_with(fetcher)
+
+    assert not hasattr(fetcher, "on_data_ready")
+
+
+@pytest.mark.asyncio
+async def test_shutdown_stops_the_fetchers_background_work() -> None:
+    fetcher = MagicMock(spec=["async_update", "async_shutdown"])
+    fetcher.async_shutdown = AsyncMock()
+    coordinator = _coordinator_with(fetcher)
+
+    with patch.object(DataUpdateCoordinator, "async_shutdown", AsyncMock()) as base:
+        await coordinator.async_shutdown()
+
+    base.assert_awaited_once()
+    fetcher.async_shutdown.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_shutdown_works_for_a_fetcher_that_has_nothing_to_stop() -> None:
+    fetcher = MagicMock(spec=["async_update"])
+    coordinator = _coordinator_with(fetcher)
+
+    with patch.object(DataUpdateCoordinator, "async_shutdown", AsyncMock()):
+        await coordinator.async_shutdown()

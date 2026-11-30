@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import json
 from pathlib import Path
 from typing import Any
@@ -61,7 +62,18 @@ def piezo_stations() -> list[dict[str, Any]]:
 def piezo_series(code: str) -> list[dict[str, Any]]:
     """Return the hourly series of a station, newest first."""
     return load(f"piezo_series_{code.replace('/', '_')}.json")["data"]
+
+
+# The Rhine at Strasbourg: 13 years of daily values (the discharge is mostly
+# "doubtful": no discharge reference), recent rows, and Vigicrues' answer.
 STRASBOURG = "A061005051"
+
+
+def obs_elab(quantity: str) -> list[dict[str, Any]]:
+    """Return the daily values (30 years requested, 2013 on) of a quantity."""
+    path = INVENTORY_DIR / f"obs_elab_{STRASBOURG}_{quantity}.json.gz"
+
+    return json.loads(gzip.decompress(path.read_bytes()))["data"]
 
 
 def recent(grandeur: str) -> list[dict[str, Any]]:

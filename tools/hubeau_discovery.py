@@ -16,6 +16,10 @@ Rhine, a small river and German border gauges lie):
 * `piezo_active.json`, `piezo_stations.json`, `piezo_series_<code>.json`:
   groundwater (piezometry v1) in an Alsace box: the stations with a real-time
   series in the last day, their details, and the hourly series of two of them,
+* `obs_elab_<station>_<quantity>.json.gz`, `recent_<station>_<H|Q>.json`,
+  `vigicrues_<station>_<H|Q>.json`: the daily values of 30 years (gzip: ~0.5 MB
+  each), the last 6 hours at the stations' own pace, and Vigicrues' answer
+  (`python -m tools.hubeau_discovery --only reference` captures just these),
 * `summary.json`: counts and units the provider relies on.
 
 Hub'Eau sometimes lets a request hang, so every request is tried up to three
@@ -28,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import gzip
 import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -44,7 +49,11 @@ from custom_components.hydro_monitor.providers.hubeau.const import (
     HISTORY_TIMESTEP_MINUTES,
     PIEZOMETRY_BASE_URL,
     PROBE_WINDOW,
+    RECENT_HOURS,
+    RECENT_ROWS,
+    REFERENCE_YEARS,
     STATION_FIELDS,
+    VIGICRUES_URL,
 )
 
 DEFAULT_OUTPUT_DIR = Path("hubeau_inventory")
@@ -62,6 +71,10 @@ SAMPLE_STATIONS = {
     "A053074201": "Le ruisseau le Heulachgraben à Friesenheim",
 }
 
+
+# The Rhine at Strasbourg: water level and discharge, a long history (since 2013),
+# discharge mostly "doubtful" (so no discharge reference), and a Vigicrues series.
+REFERENCE_STATION = "A061005051"
 
 # Groundwater: a box around the Vosges and the Alsace plain (the "nappe
 # d'Alsace" and the sandstone aquifers) and two stations whose measurement mark
@@ -106,6 +119,77 @@ async def _get(
             if attempt == 2:
                 raise
     raise AssertionError("unreachable")
+
+
+async def _get_url(session: ClientSession, url: str, **params: Any) -> tuple[int, Any]:
+    """GET any URL (Vigicrues) with the same retries."""
+    for attempt in range(3):
+        try:
+            async with session.get(
+                url, params=params, headers=HEADERS, timeout=ClientTimeout(total=45)
+            ) as response:
+                return response.status, await response.json(content_type=None)
+        except (TimeoutError, OSError):
+            if attempt == 2:
+                raise
+    raise AssertionError("unreachable")
+
+
+async def _discover_reference(output_dir: Path, now: datetime) -> dict[str, Any]:
+    """Capture the daily history, the recent rows and Vigicrues' answer."""
+    summary: dict[str, Any] = {}
+
+    async with ClientSession() as session:
+        start = now.replace(year=now.year - REFERENCE_YEARS, day=min(now.day, 28))
+        for quantity in ("HIXnJ", "QIXnJ", "QmnJ"):
+            _, body = await _get(
+                session,
+                "obs_elab",
+                code_entite=REFERENCE_STATION,
+                grandeur_hydro_elab=quantity,
+                date_debut_obs_elab=start.date().isoformat(),
+                size=20000,
+                fields="date_obs_elab,resultat_obs_elab,code_statut,code_qualification",
+            )
+            path = output_dir / f"obs_elab_{REFERENCE_STATION}_{quantity}.json.gz"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(
+                gzip.compress(
+                    json.dumps(
+                        {"data": body["data"]}, ensure_ascii=False, separators=(",", ":")
+                    ).encode("utf-8"),
+                    mtime=0,
+                )
+            )
+            summary[f"obs_elab_{quantity}_rows"] = len(body["data"])
+
+        for grandeur in ("H", "Q"):
+            _, body = await _get(
+                session,
+                "observations_tr",
+                code_entite=REFERENCE_STATION,
+                grandeur_hydro=grandeur,
+                date_debut_obs=_iso(now - timedelta(hours=RECENT_HOURS)),
+                size=RECENT_ROWS,
+                sort="desc",
+                fields="code_station,date_obs,resultat_obs,libelle_qualification_obs",
+            )
+            _write(output_dir / f"recent_{REFERENCE_STATION}_{grandeur}.json", body)
+            summary[f"recent_{grandeur}_rows"] = len(body["data"])
+
+            _, vigicrues = await _get_url(
+                session,
+                VIGICRUES_URL,
+                CdStationHydro=REFERENCE_STATION,
+                GrdSerie=grandeur,
+                FormatSortie="simple",
+            )
+            serie = vigicrues["Serie"]
+            serie["ObssHydro"] = serie["ObssHydro"][-60:]
+            _write(output_dir / f"vigicrues_{REFERENCE_STATION}_{grandeur}.json", vigicrues)
+            summary[f"vigicrues_{grandeur}_points"] = len(serie["ObssHydro"])
+
+    return summary
 
 
 async def _discover_groundwater(
@@ -154,7 +238,17 @@ async def _discover_groundwater(
     return {"bbox": PIEZO_BBOX, "real_time_stations": codes}
 
 
-async def _discover(output_dir: Path) -> None:
+async def _discover(output_dir: Path, only: str = "all") -> None:
+    if only == "reference":
+        summary = await _discover_reference(output_dir, datetime.now(UTC))
+        path = output_dir / "summary.json"
+        existing = json.loads(path.read_text("utf-8")) if path.exists() else {}
+        existing["reference"] = {**summary, "captured_at": datetime.now(UTC).isoformat()}
+        _write(path, existing)
+        print(f"Wrote the reference fixtures to {output_dir}")
+        return
+
+
     lat, lon = STRASBOURG
     now = datetime.now(UTC)
     radius = {"latitude": lat, "longitude": lon, "distance": RADIUS_KM}
@@ -293,8 +387,14 @@ def main() -> None:
     """Run the discovery."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
+    parser.add_argument(
+        "--only",
+        choices=["all", "reference"],
+        default="all",
+        help="reference: only the daily history, recent rows and Vigicrues captures",
+    )
     args = parser.parse_args()
-    asyncio.run(_discover(args.output_dir))
+    asyncio.run(_discover(args.output_dir, args.only))
 
 
 if __name__ == "__main__":

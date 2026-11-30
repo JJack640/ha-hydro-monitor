@@ -15,6 +15,57 @@ from __future__ import annotations
 from typing import Final
 
 SENSOR_GLOSSARY: Final = {
+    "percentile_rank": {
+        "en": (
+            "Where the current value stands in this station's own history of "
+            "daily values (up to 30 years): the share of days that were lower. "
+            "8 means lower than 92 % of the days, that is low water; 99 means "
+            "higher than 99 % of them. Calculated by Hydro Monitor from the "
+            "validated daily values (instantaneous daily maxima, so a flood "
+            "reads slightly lower than against daily means); not an official "
+            "figure. Hydrologists' Q95 is the opposite reading (the flow "
+            "exceeded 95 % of the time). Unavailable until the history is "
+            "downloaded (a few seconds after setup) and for stations with "
+            "less than three years of validated values; the attributes say "
+            "why. Not a flood warning: see vigicrues.gouv.fr."
+        ),
+        "de": (
+            "Wo der aktuelle Wert in der eigenen Historie dieser Station "
+            "liegt (Tageswerte, bis zu 30 Jahre): der Anteil der Tage, die "
+            "niedriger waren. 8 bedeutet niedriger als 92 % der Tage, also "
+            "Niedrigwasser; 99 bedeutet höher als 99 % davon. Von Hydro "
+            "Monitor aus den validierten Tageswerten berechnet (momentane "
+            "Tagesmaxima, ein Hochwasser liegt daher etwas niedriger als "
+            "gegenüber Tagesmitteln); keine amtliche Größe. Das Q95 der "
+            "Hydrologie ist die umgekehrte Lesart (der Abfluss, der an 95 % "
+            "der Zeit überschritten wird). Nicht verfügbar, bis die Historie "
+            "geladen ist (wenige Sekunden nach dem Einrichten), und bei "
+            "Stationen mit weniger als drei Jahren validierter Werte; die "
+            "Attribute nennen den Grund. Keine Hochwasserwarnung: siehe "
+            "vigicrues.gouv.fr."
+        ),
+    },
+    "history_class": {
+        "en": (
+            "The part of the station's own history the current value falls "
+            "in, from its percentile: very low (below the 5th percentile), "
+            "low (to the 25th), normal (to the 75th), elevated (to the 90th), "
+            "high (to the 99th), very high (to the 99.9th) and extreme. The "
+            "classes are a convention of this project, not official indices "
+            "(for low water the regulations use the QMNA5 and the VCNx, for "
+            "floods return periods). See the percentile sensor for the basis."
+        ),
+        "de": (
+            "Der Teil der eigenen Historie der Station, in den der aktuelle "
+            "Wert fällt, nach seinem Perzentil: sehr niedrig (unter dem 5. "
+            "Perzentil), niedrig (bis zum 25.), normal (bis zum 75.), erhöht "
+            "(bis zum 90.), hoch (bis zum 99.), sehr hoch (bis zum 99,9.) und "
+            "extrem. Die Klassen sind eine Konvention dieses Projekts, keine "
+            "amtlichen Kennzahlen (für Niedrigwasser gelten QMNA5 und VCNx, "
+            "für Hochwasser Wiederkehrintervalle). Grundlage: siehe den "
+            "Perzentil-Sensor."
+        ),
+    },
     "level_state": {
         "en": (
             "PEGELONLINE's own classification of the current water level "

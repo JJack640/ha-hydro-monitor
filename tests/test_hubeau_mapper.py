@@ -1,11 +1,12 @@
 """Tests for the Hub'Eau mapper, mostly against real captures."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
 from custom_components.hydro_monitor.models import HydroMeasurementType
 from custom_components.hydro_monitor.providers.hubeau.mapper import (
+    reference_from_hubeau,
     observation_from_hubeau,
     station_from_hubeau,
 )
@@ -268,6 +269,8 @@ def test_negative_levels_are_real() -> None:
 
     assert observation.value == -15.0
     assert observation.observed_on == datetime(2026, 11, 22, 11, 0, tzinfo=UTC)
+
+
 # --- 1-hour trend and recent rows ---------------------------------------------------
 
 
@@ -328,3 +331,113 @@ def test_a_single_latest_row_still_works() -> None:
     )
 
     assert observation.value is not None
+
+
+# --- the station's history (obs_elab) -------------------------------------------------
+
+DISCHARGE = HydroMeasurementType.DISCHARGE
+
+
+def test_the_rhine_at_strasbourg_has_a_water_level_history() -> None:
+    """Test 13 years of daily maxima, the not validated and doubtful left out."""
+    reference, error = reference_from_hubeau(
+        fixtures.obs_elab("HIXnJ"), WATER_LEVEL, "HIXnJ"
+    )
+
+    assert error is None and reference is not None
+    assert reference.quantity == "HIXnJ"
+    assert reference.unit == "cm"  # converted from mm
+    assert reference.days == 5016 and reference.excluded == 64
+    assert reference.years == pytest.approx(13.7, abs=0.1)
+    assert reference.start.year == 2013
+    # Sanity of the unit: the Rhine at Strasbourg is between 0.9 m and 3.3 m.
+    assert 90 < reference.minimum < reference.median < reference.maximum < 400
+    assert reference.reliable_up_to == 99.5
+
+
+def test_the_doubtful_discharge_leaves_no_history_and_says_why() -> None:
+    """Test the discharge here is mostly "doubtful": too few usable days remain."""
+    for quantity in ("QIXnJ", "QmnJ"):
+        reference, error = reference_from_hubeau(
+            fixtures.obs_elab(quantity), DISCHARGE, quantity
+        )
+
+        assert reference is None
+        assert quantity in error and "not validated or doubtful" in error
+        assert "1095 needed" in error
+
+
+def test_only_validated_and_not_doubtful_values_count() -> None:
+    def rows(count: int, **codes: int) -> list[dict]:
+        return [
+            {
+                "date_obs_elab": (date(2000, 1, 1) + timedelta(days=i)).isoformat(),
+                "resultat_obs_elab": 1000.0 + i,
+                **codes,
+            }
+            for i in range(count)
+        ]
+
+    good = rows(1200, code_statut=16, code_qualification=20)
+    pre_validated = rows(1200, code_statut=12, code_qualification=16)
+    raw = rows(1200, code_statut=4, code_qualification=20)
+    doubtful = rows(1200, code_statut=16, code_qualification=12)
+    no_codes = rows(1200)
+
+    assert reference_from_hubeau(good, WATER_LEVEL, "HIXnJ")[0] is not None
+    assert reference_from_hubeau(pre_validated, WATER_LEVEL, "HIXnJ")[0] is not None
+    assert reference_from_hubeau(no_codes, WATER_LEVEL, "HIXnJ")[0] is not None  # not every station fills them
+    assert reference_from_hubeau(raw, WATER_LEVEL, "HIXnJ")[0] is None
+    assert reference_from_hubeau(doubtful, WATER_LEVEL, "HIXnJ")[0] is None
+    # Dropped values are counted.
+    reference, _ = reference_from_hubeau([*good, *raw], WATER_LEVEL, "HIXnJ")
+    assert reference.excluded == 1200 and reference.days == 1200
+
+
+def test_discharge_is_converted_to_cubic_metres_per_second() -> None:
+    rows = [
+        {
+            "date_obs_elab": (date(2000, 1, 1) + timedelta(days=i)).isoformat(),
+            "resultat_obs_elab": 5000.0,  # l/s
+            "code_statut": 16,
+            "code_qualification": 20,
+        }
+        for i in range(1200)
+    ]
+
+    reference, _ = reference_from_hubeau(rows, DISCHARGE, "QIXnJ")
+
+    assert reference.unit == "m³/s"
+    assert reference.median == 5.0
+
+
+def test_a_station_without_daily_values_says_so() -> None:
+    reference, error = reference_from_hubeau([], WATER_LEVEL, "HIXnJ")
+
+    assert reference is None
+    assert "no daily values" in error and "HIXnJ" in error
+
+
+def test_unusable_daily_rows_are_skipped() -> None:
+    rows = [
+        {"date_obs_elab": "2010-01-01", "resultat_obs_elab": None},
+        {"date_obs_elab": "not a date", "resultat_obs_elab": 1.0, "code_statut": 16},
+        {"date_obs_elab": None, "resultat_obs_elab": 1.0},
+        {"date_obs_elab": "2010-01-02", "resultat_obs_elab": "x"},
+    ]
+
+    reference, error = reference_from_hubeau(rows, WATER_LEVEL, "HIXnJ")
+
+    assert reference is None and "0 usable" in error
+
+
+def test_the_current_reading_is_placed_in_the_history() -> None:
+    """Test the Rhine at 1.18 m (late November 2026) ranks as very low water."""
+    from custom_components.hydro_monitor.providers.reference import history_class, rank
+
+    reference, _ = reference_from_hubeau(fixtures.obs_elab("HIXnJ"), WATER_LEVEL, "HIXnJ")
+
+    assert rank(reference, 118.1) < 5
+    assert history_class(rank(reference, 118.1)) == "very_low"
+    assert history_class(rank(reference, reference.median)) == "normal"
+    assert history_class(rank(reference, reference.maximum + 10)) == "extreme"

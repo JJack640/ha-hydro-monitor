@@ -187,6 +187,22 @@ def test_main_reports_problems_and_exit_codes(capsys, monkeypatch) -> None:
     assert "something changed" in capsys.readouterr().out
 
 
+# --- the newest hours, the daily history, the Vigicrues fallback ----------------------------
+
+
+def test_the_real_new_captures_pass() -> None:
+    assert check.check_recent("H", fixtures.recent("H")) == []
+    assert (
+        check.check_daily_history(
+            "HIXnJ",
+            fixtures.obs_elab("HIXnJ"),
+            minimum_days=1095,
+            bounds=check._STRASBOURG_DAILY_LEVEL_MM,
+        )
+        == []
+    )
+
+
 def _vigicrues_rows(value_mm: float, count: int = 10) -> list[dict]:
     return [
         {
@@ -215,3 +231,47 @@ def test_recent_rows_problems() -> None:
     assert check.check_recent("H", [*rows[:-1], {**rows[-1], "resultat_obs": "x"}]) != []
     assert check.check_recent("H", [*rows[:-1], {**rows[-1], "date_obs": "x"}]) != []
     assert check.check_recent("H", [*rows[:-1], 3]) != []
+
+
+def test_daily_history_problems() -> None:
+    rows = fixtures.obs_elab("HIXnJ")
+    bounds = check._STRASBOURG_DAILY_LEVEL_MM
+
+    def run(data) -> list[str]:
+        return check.check_daily_history("H", data, minimum_days=1095, bounds=bounds)
+
+    assert run(rows[:100]) != []
+    assert run(None) != []
+    assert any("unit" in p for p in run([{**rows[0], "resultat_obs_elab": 150.0}, *rows[1:]]))
+    assert run([{**rows[0], "resultat_obs_elab": "x"}, *rows[1:]]) != []
+    assert run([{**rows[0], "date_obs_elab": "nope"}, *rows[1:]]) != []
+    assert run([*rows[:-1], 5]) != []
+
+
+def test_a_new_status_or_qualification_code_is_reported() -> None:
+    """Test the station history would silently keep other values: say so."""
+    rows = fixtures.obs_elab("HIXnJ")
+    bounds = check._STRASBOURG_DAILY_LEVEL_MM
+
+    problems = check.check_daily_history(
+        "H",
+        [{**rows[0], "code_statut": 20, "code_qualification": 99}, *rows[1:]],
+        minimum_days=1095,
+        bounds=bounds,
+    )
+
+    assert any("unknown status" in p for p in problems)
+    assert any("unknown qualification" in p for p in problems)
+
+
+def test_missing_status_fields_are_reported() -> None:
+    rows = [
+        {"date_obs_elab": r["date_obs_elab"], "resultat_obs_elab": r["resultat_obs_elab"]}
+        for r in fixtures.obs_elab("HIXnJ")
+    ]
+
+    problems = check.check_daily_history(
+        "H", rows, minimum_days=1095, bounds=check._STRASBOURG_DAILY_LEVEL_MM
+    )
+
+    assert any("code_statut" in p for p in problems)

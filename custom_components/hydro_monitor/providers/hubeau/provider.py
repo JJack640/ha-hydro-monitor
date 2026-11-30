@@ -28,14 +28,19 @@ OBSERVATION_SENSOR_KEYS = frozenset(
         "minimum_30d",
         "last_measurement",
         "measurement_age",
+        # The station's own history (daily values), for the gauges.
+        "percentile_rank",
+        "history_class",
     }
 )
 
 
-# Groundwater has hourly values, mostly updated once a day: no 1-hour trend, but
-# the depth below ground surface.
+# Groundwater has hourly values, mostly updated once a day: no 1-hour trend, and
+# no history ranking yet; but the depth below ground surface.
 OBSERVATION_SENSOR_KEYS_BY_TYPE = {
-    HydroMeasurementType.GROUNDWATER_LEVEL: (OBSERVATION_SENSOR_KEYS - {"change_1h"})
+    HydroMeasurementType.GROUNDWATER_LEVEL: (
+        OBSERVATION_SENSOR_KEYS - {"change_1h", "percentile_rank", "history_class"}
+    )
     | {"depth_below_ground"},
 }
 
@@ -75,7 +80,7 @@ def _create_fetcher(
     if measurement_type is HydroMeasurementType.GROUNDWATER_LEVEL:
         return HubeauGroundwaterFetcher(client, station)
 
-    return HubeauObservationFetcher(client, station, measurement_type)
+    return HubeauObservationFetcher(client, station, measurement_type, hass)
 
 
 HUBEAU_PROVIDER = ProviderDefinition(

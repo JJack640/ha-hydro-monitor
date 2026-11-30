@@ -14,6 +14,30 @@ from .models import HydroCalendarDayValue, HydroDatedExtreme, HydroDerivedValue,
 from .trend import trend_state
 
 
+def _station_history_diagnostics(observation: HydroObservation) -> dict[str, Any]:
+    """Return what the station's own history is made of, without the table."""
+    reference = observation.reference
+
+    if reference is None:
+        return {"available": False, "error": observation.reference_error}
+
+    return {
+        "available": True,
+        "quantity": reference.quantity,
+        "unit": reference.unit,
+        "days": reference.days,
+        "years": reference.years,
+        "start": reference.start.isoformat(),
+        "end": reference.end.isoformat(),
+        "median": reference.median,
+        "minimum": reference.minimum,
+        "maximum": reference.maximum,
+        "maximum_date": reference.maximum_date.isoformat(),
+        "reliable_up_to_percentile": reference.reliable_up_to,
+        "excluded_values": reference.excluded,
+    }
+
+
 def _observation_datetime(
     observed_on: date | datetime | None,
 ) -> datetime | None:
@@ -247,6 +271,7 @@ async def async_get_config_entry_diagnostics(
                 "change_1h": observation.change_1h,
                 "change_1d": observation.change_1d,
                 "change_7d": observation.change_7d,
+                "station_history": _station_history_diagnostics(observation),
                 "minimum_30d": observation.minimum_30d,
                 "maximum_30d": observation.maximum_30d,
                 "sample_count": observation.sample_count,

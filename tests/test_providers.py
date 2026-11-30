@@ -370,6 +370,8 @@ def test_hubeau_sensor_keys_are_real_sensors_a_raw_series_can_fill() -> None:
         "minimum_30d",
         "last_measurement",
         "measurement_age",
+        "percentile_rank",
+        "history_class",
     }
     assert keys <= {description.key for description in SENSOR_DESCRIPTIONS}
     # Hub'Eau has no MNW/MHW state (that is PEGELONLINE's).

@@ -156,6 +156,35 @@ class HydroDatedExtreme:
 
 
 @dataclass(frozen=True, slots=True)
+class HydroReference:
+    """The history of a station's own measurements, to put a reading in context.
+
+    Calculated by Hydro Monitor (not an official figure) from a long series of
+    daily values. `percentiles` is a compact table of (percentile, value) pairs,
+    from the minimum (0) to the maximum (100), which is all that is needed to
+    place a new value (see providers/reference.py).
+    """
+
+    # The series the table was built from (the provider's name for it).
+    quantity: str
+    unit: str | None
+    days: int
+    years: float
+    start: date
+    end: date
+    median: float
+    minimum: float
+    maximum: float
+    maximum_date: date
+    percentiles: tuple[tuple[float, float], ...]
+    # The highest percentile that still has enough days above it to mean
+    # something (a 99.9th percentile of three years rests on a single day).
+    reliable_up_to: float
+    # Daily values dropped because they were not validated or were doubtful.
+    excluded: int = 0
+
+
+@dataclass(frozen=True, slots=True)
 class HydroObservation:
     """Represent a processed hydrological observation."""
 
@@ -169,6 +198,8 @@ class HydroObservation:
 
     change_1d: float | None = None
     change_7d: float | None = None
+    # Change within the last hour, from a line fitted to the measurements of
+    # that hour: for providers that publish every few minutes only.
     change_1h: float | None = None
 
     minimum_30d: float | None = None
@@ -274,6 +305,11 @@ class HydroObservation:
     depth_below_ground: HydroDerivedValue | None = None
 
     # The station's own history (Hub'Eau): where the value stands in it. When
+    # there is none, `reference_error` says why (too short, nothing validated,
+    # request failed); both None means it has not been calculated yet.
+    reference: HydroReference | None = None
+    reference_error: str | None = None
+
     # PEGELONLINE's own classification of the current water level against
     # the mean low and mean high water of the gauge (MNW/MHW): "low",
     # "normal" or "high". `level_state_raw` keeps the service's value (it

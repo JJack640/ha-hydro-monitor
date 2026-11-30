@@ -155,7 +155,11 @@ Many gauges on the federal waterways (for example Kaub on the Rhine) are in both
 | Official low-water class, deciles, reference statistics (MQ, NM7Q, ...) | Yes | No |
 | Position against mean low / high water | No | Yes (`Water level vs. mean low/high`) |
 
-Hub'Eau has no overlap with the two German services. Its entries get the same raw-series sensors as PEGELONLINE entries (without the position against mean low and high water), and French groundwater entries add the depth below ground surface. The depth is calculated from the station's ground altitude, because Hub'Eau's own depth is measured from the top of the piezometer. Hub'Eau delivers raw, mostly unchecked data (discharge is usually calculated from the water level); the quality text is shown as an attribute. The "30-day" low and high of French gauges cover up to 27 days, the longest history the API keeps. The data are published under the [Licence Ouverte (Etalab)](https://www.etalab.gouv.fr/licence-ouverte-open-licence/), which asks for the source to be named: it is shown on every entry (device manufacturer and licence sensor). Details: [`docs/hubeau_reference.md`](docs/hubeau_reference.md).
+Hub'Eau has no overlap with the two German services. Its entries get the same raw-series sensors as PEGELONLINE entries (without the position against mean low and high water), and French groundwater entries add the depth below ground surface. The depth is calculated from the station's ground altitude, because Hub'Eau's own depth is measured from the top of the piezometer. Hub'Eau delivers raw, mostly unchecked data (discharge is usually calculated from the water level); the quality text is shown as an attribute. The "30-day" low and high of French gauges cover up to 27 days, the longest history the API keeps.
+
+The **station history** (percentile and class) is calculated by Hydro Monitor from the station's validated daily values: values that are not pre-validated or validated, or that the producer calls doubtful, are left out, and a station needs at least three years of them. It is downloaded in the background after the entry is added (a few seconds) and renewed monthly. Some stations have none (the discharge of the Rhine at Strasbourg is mostly doubtful): the sensors then say why in their attributes. It is not a flood warning; see [Vigicrues](https://www.vigicrues.gouv.fr/).
+
+If Hub'Eau does not answer, French gauges take the same measurements from Vigicrues, the producer of that data (the entry's quality attribute says so). This relies on an undocumented Vigicrues service and is a fallback only. The data are published under the [Licence Ouverte (Etalab)](https://www.etalab.gouv.fr/licence-ouverte-open-licence/), which asks for the source to be named: it is shown on every entry (device manufacturer and licence sensor). Details: [`docs/hubeau_reference.md`](docs/hubeau_reference.md).
 
 PEGELONLINE entries get only the sensors a raw measurement series can fill: the value, the trends, the 30-day low and high, the age of the measurement and the position against mean low and high water. On PEGELONLINE entries the trends compare the mean of the last 24 hours with the mean of the day (week) before, so the tide of tidal gauges (Elbe, Weser, Ems, coast) does not drown them; the 30-day low and high are the raw extremes and show the full tidal range.
 
@@ -166,6 +170,7 @@ PEGELONLINE entries get only the sensors a raw measurement series can fill: the 
 | Current value | Latest measurement |
 | 1-day trend | Difference to the previous day |
 | 7-day trend | Difference to the previous week |
+| 1-hour trend | Change within the last hour, from a line fitted to that hour's measurements (PEGELONLINE and Hub'Eau, which publish every few minutes; follows the tide on tidal gauges) |
 | Water level trend | Rising / Stable / Falling |
 | 30-day minimum | Lowest value during the last 30 days |
 | 30-day maximum | Highest value during the last 30 days |
@@ -177,6 +182,8 @@ PEGELONLINE entries get only the sensors a raw measurement series can fill: the 
 | MQ / MNQ | Mean discharge / mean of the annual lowest discharge, reference period 1991-2020 (discharge) |
 | MW / MNW | Mean water level / mean of the annual lowest water level, reference period 1991-2020 (water level) |
 | % of MQ / MNQ / MW / MNW | Current value as a percentage of the corresponding reference-period mean |
+| Percentile in station history | Where the current value stands in the station's own history of daily values (up to 30 years): the share of days that were lower, so 8 % is low water (Hub'Eau water level and discharge) |
+| Class in station history | Very low / low / normal / elevated / high / very high / extreme, by that percentile (Hub'Eau water level and discharge; a convention of this project, not an official index) |
 | Depth below ground surface | Groundwater depth below the ground surface (Flurabstand), from NIWIS directly, or calculated from the station altitude for Hub'Eau (groundwater) |
 
 These are also official NIWIS-calculated statistics, enabled by default

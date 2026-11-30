@@ -139,8 +139,9 @@ providers/
 ├── __init__.py        registry: PROVIDERS, get_provider(), providers_for()
 ├── base.py            ProviderError, ProviderDefinition, StationCatalog,
 │                      SearchableStationCatalog, ObservationFetcher
-├── series.py          trends and 30-day extremes of a raw measurement series
-│                      (shared by PEGELONLINE and Hub'Eau)
+├── series.py          trends (incl. the 1-hour trend) and 30-day extremes of a
+│                      raw measurement series (shared by PEGELONLINE and Hub'Eau)
+├── reference.py       a station's own history: percentile table, rank, class
 └── niwis/
     ├── api.py         HTTP client and NiwisError (a ProviderError)
     ├── catalog.py     station catalog (cached, sorted by distance)
@@ -181,6 +182,14 @@ The integration never imports a provider's own modules outside of
 | `create_catalog(hass)` | A catalog with `async_nearby_stations(measurement_type, *, latitude, longitude, limit)`, sorted by distance with `distance_km` set. Created once per config flow, so it may cache. It may also offer `async_search_stations(measurement_type, query, *, latitude, longitude, limit)`; without it the search lists every station (`limit=None`) and filters by name, which only suits a small catalog (Hub'Eau has thousands of stations and needs a request per station to know what it delivers). |
 | `get_station(hass, station_id)` | Loads one station at setup. |
 | `create_fetcher(hass, station, measurement_type)` | An object with `async_update() -> HydroObservation`, owned by one config entry. It raises `ProviderError` only when the primary measurement is unavailable; failures of optional extras are recorded on the observation instead. |
+
+A fetcher may also do work in the background (Hub'Eau downloads the station's
+30-year history without holding up the first update): it then offers an optional
+`on_data_ready` callback, which the coordinator sets to schedule a refresh, and an
+optional `async_shutdown()`, which the coordinator calls when the entry is
+unloaded. The generic maths of such a history (percentile table, rank, class) lives
+in `providers/reference.py`, next to `providers/series.py`; a provider chooses and
+filters the series.
 
 Provider failures are `ProviderError`s (or subclasses). The coordinator turns
 them into `UpdateFailed`, the config flow into `cannot_connect`; other

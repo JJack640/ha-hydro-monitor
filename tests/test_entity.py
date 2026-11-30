@@ -990,3 +990,137 @@ def test_level_state_is_translated(language: str) -> None:
 def test_level_state_has_a_glossary_entry(language: str) -> None:
     """Test the explanation exists in both languages."""
     assert sensor_description("level_state", language)
+
+
+# --- the station's own history (percentile rank and class) -------------------------------
+
+
+def _history_observation(value: float | None, with_reference: bool = True, error=None):
+    from custom_components.hydro_monitor.providers.hubeau.mapper import (
+        reference_from_hubeau,
+    )
+    from tests import hubeau_fixtures as hubeau_fixtures
+
+    reference = None
+
+    if with_reference:
+        reference, _ = reference_from_hubeau(
+            hubeau_fixtures.obs_elab("HIXnJ"),
+            HydroMeasurementType.WATER_LEVEL,
+            "HIXnJ",
+        )
+
+    return HydroObservation(
+        HydroMeasurementType.WATER_LEVEL,
+        value,
+        "cm",
+        date(2026, 11, 29),
+        reference=reference,
+        reference_error=error,
+    )
+
+
+def _history_sensor(key: str, observation: HydroObservation) -> HydroObservationSensor:
+    coordinator = MagicMock(spec=HydroMonitorCoordinator)
+    coordinator.station = HydroStation(
+        provider="hubeau",
+        station_id="A061005051",
+        name="Le Rhin",
+        measurement_types=(HydroMeasurementType.WATER_LEVEL,),
+    )
+    coordinator.measurement_type = HydroMeasurementType.WATER_LEVEL
+    coordinator.data = observation
+    coordinator.last_update_success = True
+    coordinator.hass = None
+
+    return HydroObservationSensor(coordinator=coordinator, description=_description(key))
+
+
+def test_the_rank_and_the_class_place_the_value_in_the_history() -> None:
+    low = _history_observation(118.1)  # late November 2026: low water
+
+    rank = _history_sensor("percentile_rank", low)
+    history_class = _history_sensor("history_class", low)
+
+    assert rank.native_value < 5
+    assert rank.native_unit_of_measurement == "%"
+    assert rank.available
+    assert history_class.native_value == "very_low"
+    assert history_class.native_unit_of_measurement is None
+    assert _history_sensor("history_class", _history_observation(149.6)).native_value == (
+        "normal"
+    )
+    assert _history_sensor("history_class", _history_observation(900.0)).native_value == (
+        "extreme"
+    )
+
+
+def test_without_a_history_or_a_value_there_is_no_rank() -> None:
+    for observation in (
+        _history_observation(118.1, with_reference=False),
+        _history_observation(None),
+    ):
+        for key in ("percentile_rank", "history_class"):
+            sensor = _history_sensor(key, observation)
+
+            assert sensor.native_value is None
+            assert not sensor.available
+
+
+def test_the_attributes_describe_the_history() -> None:
+    attrs = _history_sensor("percentile_rank", _history_observation(118.1)).extra_state_attributes
+
+    assert attrs["reference_status"] == "ready"
+    assert attrs["reference_quantity"] == "HIXnJ"
+    assert attrs["reference_days"] == 5016
+    assert attrs["reference_years"] == 13.7
+    assert attrs["reference_start"].startswith("2013")
+    assert attrs["reference_maximum_date"] == "2021-07-17"
+    assert attrs["reliable_up_to_percentile"] == 99.5
+    assert attrs["excluded_values"] == 64
+    assert attrs["reference_error"] is None
+    assert "Q95" in attrs["description"]  # the glossary warns about the reading
+
+
+def test_the_attributes_say_when_the_history_is_still_being_calculated() -> None:
+    attrs = _history_sensor(
+        "history_class", _history_observation(118.1, with_reference=False)
+    ).extra_state_attributes
+
+    assert attrs["reference_status"] == "calculating"
+    assert attrs["reference_error"] is None
+
+
+def test_the_attributes_say_why_there_is_no_history() -> None:
+    attrs = _history_sensor(
+        "percentile_rank",
+        _history_observation(
+            118.1, with_reference=False, error="only 1079 usable daily values"
+        ),
+    ).extra_state_attributes
+
+    assert attrs["reference_status"] == "unavailable"
+    assert attrs["reference_error"] == "only 1079 usable daily values"
+
+
+def test_the_new_sensors_are_translated_in_both_languages() -> None:
+    import json
+    from pathlib import Path
+
+    from custom_components.hydro_monitor.providers.reference import HISTORY_CLASS_OPTIONS
+
+    folder = Path(__file__).resolve().parent.parent / "custom_components" / "hydro_monitor" / "translations"
+
+    for language in ("en", "de"):
+        sensors = json.loads((folder / f"{language}.json").read_text("utf-8"))["entity"]["sensor"]
+
+        assert sensors["trend_1_hour"]["name"]
+        assert sensors["percentile_rank"]["name"]
+        assert sensors["history_class"]["name"]
+        assert set(sensors["history_class"]["state"]) == set(HISTORY_CLASS_OPTIONS)
+
+
+def test_the_glossary_explains_the_new_sensors_in_both_languages() -> None:
+    for key in ("percentile_rank", "history_class"):
+        for language in ("en", "de"):
+            assert len(sensor_description(key, language)) > 100

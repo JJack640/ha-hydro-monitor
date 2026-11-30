@@ -141,6 +141,31 @@ HISTORY_REFRESH: Final = timedelta(hours=6)
 RECENT_HOURS: Final = 6
 RECENT_ROWS: Final = 200
 
+# The reference statistics come from the daily values of `obs_elab` (the API
+# keeps the fine-grained series for one month only). One request of ~11 000 rows
+# for 30 years; downloaded in the background, kept in storage, refreshed monthly.
+OBSERVATIONS_DAILY_ENDPOINT: Final = "obs_elab"
+REFERENCE_YEARS: Final = 30
+REFERENCE_REFRESH: Final = timedelta(days=30)
+REFERENCE_RETRY: Final = timedelta(hours=6)
+REFERENCE_TIMEOUT_SECONDS: Final = 45
+# The series the reading is ranked in. The reading is an instantaneous value, so
+# the series are the daily instantaneous maxima: `HIXnJ` for the water level (the
+# API has no daily mean level) and `QIXnJ` for the discharge, with the daily mean
+# `QmnJ` when too few daily peaks are usable. A daily mean would rank every flood
+# too high (measured on the Lez: a peak at the 99th percentile of the peaks reads
+# as the 99.6th of the means).
+REFERENCE_QUANTITIES: Final = {
+    HydroMeasurementType.WATER_LEVEL: ("HIXnJ",),
+    HydroMeasurementType.DISCHARGE: ("QIXnJ", "QmnJ"),
+}
+# Quality of a daily value (Sandre nomenclatures 510 and 508): only "pre-validated"
+# and "validated" values count, "doubtful" ones do not (on the Lez 6 % of the daily
+# discharges were doubtful, among them the highest of the series). A missing code
+# does not exclude a value: not every station fills these fields.
+REFERENCE_STATUSES: Final = frozenset({12, 16})
+DOUBTFUL_QUALIFICATION: Final = 12
+
 # The national list of stations in service is cached in Home Assistant's
 # storage; the catalog class applies the shared CATALOG_CACHE_HOURS.
 MAX_CODES_PER_REQUEST: Final = 100  # URL length limit 2083 characters

@@ -25,6 +25,7 @@ from .const import (
     MAX_GROUNDWATER_CODES_PER_REQUEST,
     MAX_PARALLEL_REQUESTS,
     MAX_TILE_SPLITS,
+    OBSERVATIONS_DAILY_ENDPOINT,
     OBSERVATIONS_ENDPOINT,
     PIEZOMETRY_BASE_URL,
     PIEZOMETRY_SERIES_ENDPOINT,
@@ -32,6 +33,8 @@ from .const import (
     PROBE_WINDOW,
     RECENT_HOURS,
     RECENT_ROWS,
+    REFERENCE_TIMEOUT_SECONDS,
+    REFERENCE_YEARS,
     REQUEST_RETRIES,
     REQUEST_TIMEOUT_SECONDS,
     RETRY_DELAY_SECONDS,
@@ -349,6 +352,36 @@ class HubeauClient:
         latest = await self.async_get_latest(code_station, grandeur)
 
         return [latest] if latest else []
+
+    async def async_get_daily_series(
+        self, code_station: str, grandeur_elab: str
+    ) -> list[dict[str, Any]]:
+        """Return the daily values of the last 30 years (`obs_elab`).
+
+        One request: 30 years are ~11 000 rows, below the 20 000 of a page (the
+        API refuses to page beyond that). Each row carries its validation status
+        and qualification.
+        """
+        today = datetime.now(UTC).date()
+        data = await self._get_json(
+            BASE_URL,
+            OBSERVATIONS_DAILY_ENDPOINT,
+            {
+                "code_entite": code_station,
+                "grandeur_hydro_elab": grandeur_elab,
+                "date_debut_obs_elab": today.replace(
+                    year=today.year - REFERENCE_YEARS, day=min(today.day, 28)
+                ).isoformat(),
+                "size": _OBSERVATION_PAGE_SIZE,
+                "fields": (
+                    "date_obs_elab,resultat_obs_elab,code_statut,code_qualification"
+                ),
+            },
+            timeout=REFERENCE_TIMEOUT_SECONDS,
+            retries=REQUEST_RETRIES,
+        )
+
+        return [row for row in data["data"] if isinstance(row, dict)]
 
     async def async_get_vigicrues_recent(
         self, code_station: str, grandeur: str
