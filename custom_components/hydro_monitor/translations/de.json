@@ -48,6 +48,9 @@
       "spring_discharge": {
         "name": "Quellschüttung"
       },
+      "trend_1_hour": {
+        "name": "Trend 1 Stunde"
+      },
       "trend_1_day": {
         "name": "Trend 1 Tag"
       },

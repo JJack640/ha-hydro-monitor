@@ -11,6 +11,7 @@ groundwater stations) and verifies what the provider relies on:
   (which stations reported lately), the newest observation of the Rhine at
   Kehl (the API does not name its units, so the magnitudes are checked: water
   level in mm, discharge in l/s), the 27-day hourly history,
+* the newest hours at the stations' own pace (the value and the 1-hour trend),
 * piezometry v1: the real-time stations of an area, their details and the
   hourly series of one of them.
 
@@ -56,6 +57,7 @@ _REQUIRED_GROUNDWATER_KEYS = ("code_bss", "libelle_pe", "x", "y")
 # wide, but a switch to cm or m³/s lands far outside them.
 _KEHL_LEVEL_MM = (500, 9000)
 _KEHL_DISCHARGE_LS = (100_000, 6_000_000)
+MINIMUM_RECENT_ROWS = 4  # the 1-hour trend needs four points
 # Groundwater levels are metres above sea level in France.
 _GROUNDWATER_LEVEL_M = (-50.0, 4800.0)
 
@@ -175,6 +177,37 @@ def check_history(label: str, rows: Any) -> list[str]:
 
         if not _is_number(row.get("resultat_obs")):
             return [f"{label}: non-numeric value {row.get('resultat_obs')!r}"]
+
+    return []
+
+
+def check_recent(label: str, rows: Any) -> list[str]:
+    """Return the problems with the newest hours of a gauge (newest first)."""
+    if not isinstance(rows, list) or len(rows) < MINIMUM_RECENT_ROWS:
+        count = len(rows) if isinstance(rows, list) else "no"
+        return [
+            f"{label}: expected at least {MINIMUM_RECENT_ROWS} rows from the last "
+            f"hours, got {count}"
+        ]
+
+    stamps: list[str] = []
+
+    for row in rows:
+        if not isinstance(row, dict):
+            return [f"{label}: row is not an object: {row!r}"]
+
+        problem = _timestamp_problem(label, row.get("date_obs"))
+
+        if problem:
+            return [problem]
+
+        if not _is_number(row.get("resultat_obs")):
+            return [f"{label}: non-numeric value {row.get('resultat_obs')!r}"]
+
+        stamps.append(row["date_obs"])
+
+    if stamps != sorted(stamps, reverse=True):
+        return [f"{label}: rows are not newest first"]
 
     return []
 

@@ -1,0 +1,8 @@
+{
+  "api_version": "2.0.1",
+  "count": 0,
+  "data": [],
+  "first": "https://hubeau.eaufrance.fr/api/v2/hydrometrie/observations_tr?code_entite=A061005051&grandeur_hydro=Q&date_debut_obs=2026-11-29T14:40:33Z&sort=desc&fields=code_station,date_obs,resultat_obs,libelle_qualification_obs&cursor=&size=200",
+  "next": null,
+  "prev": null
+}

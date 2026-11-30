@@ -24,6 +24,23 @@ TREND_WINDOW: Final = timedelta(hours=24)
 
 EXTREMES_WINDOW: Final = timedelta(days=30)
 
+# The 1-hour trend is the slope of a line fitted to the measurements of the last
+# hour. A mean over many hours would hide a flood rise (12-hour smoothing showed
+# 6 cm/h on a day the river rose 125 cm/h); two single readings would show every
+# bit of noise. A station that publishes hourly has no four points within an
+# hour: its newest four points count, as long as they span at most six hours.
+HOURLY_TREND_WINDOW: Final = timedelta(hours=1)
+HOURLY_TREND_MIN_POINTS: Final = 4
+HOURLY_TREND_MAX_SPAN: Final = timedelta(hours=6)
+# A rate "within the last hour" of a measurement that is days old would be
+# misleading (a gauge that reports once a day, a station that fell silent).
+HOURLY_TREND_MAX_AGE: Final = timedelta(hours=3)
+
+
+def _now() -> datetime:
+    """Return the current time (a function so that tests can fix it)."""
+    return datetime.now(UTC)
+
 
 def as_float(value: Any) -> float | None:
     """Convert a value to a finite float."""
@@ -55,17 +72,59 @@ def parse_timestamp(value: Any) -> datetime | None:
     return parsed.astimezone(UTC)
 
 
+def rate_over_last_hour(points: list[tuple[datetime, float]]) -> float | None:
+    """Return the change per hour at the end of a series, or None.
+
+    `points` are (aware datetime, value) pairs sorted by time. The result is the
+    slope of the least-squares line through the points of the last hour before
+    the newest one, times one hour (in the unit of the values per hour). Fewer
+    than `HOURLY_TREND_MIN_POINTS` points in that hour: the newest points of
+    that number, if they span at most `HOURLY_TREND_MAX_SPAN`; otherwise None.
+    """
+    if len(points) < HOURLY_TREND_MIN_POINTS:
+        return None
+
+    newest = points[-1][0]
+    window = [point for point in points if point[0] > newest - HOURLY_TREND_WINDOW]
+
+    if len(window) < HOURLY_TREND_MIN_POINTS:
+        window = points[-HOURLY_TREND_MIN_POINTS:]
+
+        if newest - window[0][0] > HOURLY_TREND_MAX_SPAN:
+            return None
+
+    seconds = [(timestamp - newest).total_seconds() for timestamp, _value in window]
+    mean_time = math.fsum(seconds) / len(window)
+    mean_value = math.fsum(value for _timestamp, value in window) / len(window)
+    variance = math.fsum((second - mean_time) ** 2 for second in seconds)
+
+    if variance == 0:
+        return None
+
+    covariance = math.fsum(
+        (second - mean_time) * (value - mean_value)
+        for second, (_timestamp, value) in zip(seconds, window, strict=True)
+    )
+
+    return covariance / variance * 3600
+
+
 def observation_from_series(
     measurement_type: HydroMeasurementType,
     points: list[tuple[datetime, float]],
     unit: str | None,
+    *,
+    hourly_trend: bool = True,
 ) -> HydroObservation:
     """Map the newest point and calculate trends and extremes.
 
     `points` are (aware datetime, value) pairs in any order. `value` is the
     newest one. The trends are the difference between the mean of the last
     24 hours and the mean of the 24 hours one day (one week) earlier; the
-    extremes are the lowest and highest raw values of the last 30 days.
+    extremes are the lowest and highest raw values of the last 30 days. The
+    1-hour trend (`hourly_trend`; off for series that are not published every
+    few minutes) is `rate_over_last_hour`, and only for a fresh measurement (at
+    most `HOURLY_TREND_MAX_AGE` old).
     """
     if not points:
         return HydroObservation(measurement_type, None, unit, None, sample_count=0)
@@ -106,6 +165,11 @@ def observation_from_series(
         observed_at,
         change_1d=change_since(1),
         change_7d=change_since(7),
+        change_1h=(
+            rate_over_last_hour(valid)
+            if hourly_trend and _now() - observed_at <= HOURLY_TREND_MAX_AGE
+            else None
+        ),
         minimum_30d=min(window),
         maximum_30d=max(window),
         sample_count=len(valid),

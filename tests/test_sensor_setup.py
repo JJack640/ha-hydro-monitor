@@ -168,3 +168,19 @@ async def test_pegelonline_discharge_gets_no_water_level_state() -> None:
     assert "level_state" in water_level
     assert "level_state" not in discharge
     assert set(water_level) - set(discharge) == {"level_state"}
+
+
+@pytest.mark.asyncio
+async def test_hourly_trend_only_for_providers_that_publish_every_few_minutes() -> None:
+    """Test the 1-hour trend is for PEGELONLINE and Hub'Eau, not NIWIS or groundwater."""
+    niwis = await _created_observation_keys(_entry("niwis"))
+    pegelonline = await _created_observation_keys(_entry("pegelonline"))
+    hubeau = await _created_observation_keys(_entry("hubeau"))
+    hubeau_groundwater = await _created_observation_keys(
+        _entry("hubeau", HydroMeasurementType.GROUNDWATER_LEVEL)
+    )
+
+    assert "change_1h" not in niwis  # daily values
+    assert "change_1h" in pegelonline
+    assert "change_1h" in hubeau
+    assert "change_1h" not in hubeau_groundwater  # hourly, updated daily

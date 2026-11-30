@@ -30,6 +30,8 @@ from .const import (
     PIEZOMETRY_SERIES_ENDPOINT,
     PIEZOMETRY_STATIONS_ENDPOINT,
     PROBE_WINDOW,
+    RECENT_HOURS,
+    RECENT_ROWS,
     REQUEST_RETRIES,
     REQUEST_TIMEOUT_SECONDS,
     RETRY_DELAY_SECONDS,
@@ -314,6 +316,38 @@ class HubeauClient:
         rows = [row for row in data["data"] if isinstance(row, dict)]
 
         return rows[0] if rows else None
+
+    async def async_get_recent(
+        self, code_station: str, grandeur: str
+    ) -> list[dict[str, Any]]:
+        """Return the observations of the last hours, newest first.
+
+        The station's own pace (no hourly thinning), so the newest row is the
+        value and the last hour gives the 1-hour trend. A station silent for
+        longer is asked for its newest observation, whatever its age.
+        """
+        data = await self._get_json(
+            BASE_URL,
+            OBSERVATIONS_ENDPOINT,
+            {
+                "code_entite": code_station,
+                "grandeur_hydro": grandeur,
+                "date_debut_obs": _iso(datetime.now(UTC) - timedelta(hours=RECENT_HOURS)),
+                "size": RECENT_ROWS,
+                "sort": "desc",
+                "fields": (
+                    "code_station,date_obs,resultat_obs,libelle_qualification_obs"
+                ),
+            },
+        )
+        rows = [row for row in data["data"] if isinstance(row, dict)]
+
+        if rows:
+            return rows
+
+        latest = await self.async_get_latest(code_station, grandeur)
+
+        return [latest] if latest else []
 
     async def async_get_history(
         self, code_station: str, grandeur: str

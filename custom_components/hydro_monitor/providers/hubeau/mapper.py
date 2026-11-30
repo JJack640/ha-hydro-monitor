@@ -87,18 +87,21 @@ def station_from_hubeau(
 def observation_from_hubeau(
     measurement_type: HydroMeasurementType,
     history: list[dict[str, Any]],
-    latest: dict[str, Any] | None,
+    recent: list[dict[str, Any]] | dict[str, Any] | None,
 ) -> HydroObservation:
-    """Map the hourly history and the newest observation.
+    """Map the hourly history and the observations of the last hours.
 
-    The history gives the trends and extremes, the newest observation (which
-    is more recent than the last hourly point) the value. Values are converted
-    from mm and l/s to cm and m³/s.
+    The history gives the trends and extremes; `recent` (newest first, or just
+    the newest row) is more recent than the last hourly point and at the
+    station's own pace: its first row is the value and the rows of the last hour
+    give the 1-hour trend. Values are converted from mm and l/s to cm and m³/s.
     """
     divisor = HUBEAU_DIVISOR[measurement_type]
     points: dict[datetime, float] = {}
+    recent_rows = [recent] if isinstance(recent, dict) else list(recent or [])
+    latest = recent_rows[0] if recent_rows else None
 
-    for row in [*history, *([latest] if latest else [])]:
+    for row in [*history, *recent_rows]:
         timestamp = parse_timestamp(row.get("date_obs"))
         value = as_float(row.get("resultat_obs"))
 
@@ -186,7 +189,10 @@ def groundwater_observation_from_hubeau(
             points[timestamp] = level
 
     observation = observation_from_series(
-        HydroMeasurementType.GROUNDWATER_LEVEL, list(points.items()), GROUNDWATER_UNIT
+        HydroMeasurementType.GROUNDWATER_LEVEL,
+        list(points.items()),
+        GROUNDWATER_UNIT,
+        hourly_trend=False,
     )
 
     if observation.value is None or elevation_ground is None:

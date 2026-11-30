@@ -20,6 +20,7 @@ from .mapper import groundwater_station_from_hubeau, station_from_hubeau
 OBSERVATION_SENSOR_KEYS = frozenset(
     {
         "value",
+        "change_1h",
         "change_1d",
         "change_7d",
         "trend_state",
@@ -31,9 +32,10 @@ OBSERVATION_SENSOR_KEYS = frozenset(
 )
 
 
-# The groundwater entries add the depth below ground surface.
+# Groundwater has hourly values, mostly updated once a day: no 1-hour trend, but
+# the depth below ground surface.
 OBSERVATION_SENSOR_KEYS_BY_TYPE = {
-    HydroMeasurementType.GROUNDWATER_LEVEL: OBSERVATION_SENSOR_KEYS
+    HydroMeasurementType.GROUNDWATER_LEVEL: (OBSERVATION_SENSOR_KEYS - {"change_1h"})
     | {"depth_below_ground"},
 }
 

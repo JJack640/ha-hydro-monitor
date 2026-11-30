@@ -414,3 +414,46 @@ async def test_rows_that_are_not_objects_are_dropped() -> None:
     client, _ = _client(_data([{"code_station": "A"}, "x", None, 3]))
 
     assert await client.async_get_stations_in_radius(0, 0, 1) == [{"code_station": "A"}]
+
+
+# --- recent observations (value and 1-hour trend) ---------------------------------
+
+
+@pytest.mark.asyncio
+async def test_recent_observations_ask_for_the_last_hours_at_the_stations_pace() -> None:
+    """Test no hourly thinning: the newest row is the value, the rest the trend."""
+    rows = [
+        {"date_obs": "2026-11-22T10:20:00Z", "resultat_obs": 2110},
+        {"date_obs": "2026-11-22T10:10:00Z", "resultat_obs": 2108},
+    ]
+    client, session = _client(_data(rows))
+
+    assert await client.async_get_recent("A060005050", "H") == rows
+    (call,) = session.calls
+    assert call["url"] == f"{BASE}/observations_tr"
+    params = call["params"]
+    assert params["code_entite"] == "A060005050"
+    assert params["grandeur_hydro"] == "H"
+    assert params["sort"] == "desc"
+    assert params["size"] == 200
+    assert "timestep" not in params
+    assert 5.9 <= (datetime.now(UTC) - _param_time(call, "date_debut_obs")).total_seconds() / 3600 <= 6.1
+    assert "libelle_qualification_obs" in params["fields"]
+
+
+@pytest.mark.asyncio
+async def test_a_station_silent_for_hours_is_asked_for_its_newest_observation() -> None:
+    """Test no rows in the last hours: the last known value is still returned."""
+    newest = {"date_obs": "2026-11-20T08:00:00Z", "resultat_obs": 2000}
+    client, session = _client(_data([]), _data([newest]))
+
+    assert await client.async_get_recent("A060005050", "H") == [newest]
+    assert "date_debut_obs" not in session.calls[1]["params"]
+    assert session.calls[1]["params"]["size"] == 1
+
+
+@pytest.mark.asyncio
+async def test_a_station_without_any_observation_gives_nothing() -> None:
+    client, _session = _client(_data([]), _data([]))
+
+    assert await client.async_get_recent("A060005050", "H") == []

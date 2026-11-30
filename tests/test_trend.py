@@ -312,3 +312,42 @@ def test_real_niwis_series_give_plausible_trends(
     assert trend_value(observation, observation.change_7d) == pytest.approx(
         expected_value
     )
+
+
+# --- the 1-hour trend ---------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("change_cm", "expected"),
+    [
+        (0.2, "mdi:trending-neutral"),
+        (-0.2, "mdi:trending-neutral"),
+        (1.0, "mdi:arrow-up-thin"),
+        (3.0, "mdi:arrow-up"),
+        (-3.0, "mdi:arrow-down"),
+        (12.0, "mdi:arrow-up-bold"),
+        (-125.0, "mdi:arrow-down-bold"),
+    ],
+)
+def test_hourly_trend_icon_for_a_water_level(change_cm: float, expected: str) -> None:
+    """Test a change within an hour is judged on its own, finer scale."""
+    observation = _water_level(None)
+
+    assert trend_icon(observation, change_cm, per_hour=True) == expected
+
+
+def test_the_same_change_is_stable_over_a_day_but_a_wave_within_an_hour() -> None:
+    observation = _water_level(None)
+
+    assert trend_icon(observation, 0.8) == "mdi:trending-neutral"  # 0.8 cm in a day
+    assert trend_icon(observation, 0.8, per_hour=True) == "mdi:arrow-up-thin"
+
+
+def test_hourly_trend_icon_for_a_discharge_is_relative() -> None:
+    observation = _observation(
+        HydroMeasurementType.DISCHARGE, value=100.0, unit="m³/s"
+    )
+
+    assert trend_icon(observation, 0.5, per_hour=True) == "mdi:trending-neutral"
+    assert trend_icon(observation, 20.0, per_hour=True) == "mdi:arrow-up-bold"
+    assert trend_icon(observation, None, per_hour=True) == "mdi:trending-neutral"

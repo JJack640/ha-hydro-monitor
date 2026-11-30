@@ -723,8 +723,11 @@ def test_depth_sensor_only_on_groundwater_entries() -> None:
     discharge = HUBEAU_PROVIDER.sensor_keys(HydroMeasurementType.DISCHARGE)
 
     assert "depth_below_ground" in groundwater
-    assert groundwater - {"depth_below_ground"} == water_level == discharge
+    assert water_level == discharge
+    assert groundwater == (water_level - {"change_1h"}) | {"depth_below_ground"}
     assert "depth_below_ground" not in water_level
+    # Hourly values, mostly updated once a day: no 1-hour trend.
+    assert "change_1h" in water_level and "change_1h" not in groundwater
 
 
 def test_the_fetcher_matches_the_type() -> None:

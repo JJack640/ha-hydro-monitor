@@ -55,7 +55,7 @@ PRIMARY_TRANSLATION_KEYS: Final = {
     HydroMeasurementType.SPRING_DISCHARGE: "spring_discharge",
 }
 
-TREND_SENSOR_KEYS: Final = frozenset({"change_1d", "change_7d"})
+TREND_SENSOR_KEYS: Final = frozenset({"change_1h", "change_1d", "change_7d"})
 
 LEVEL_STATE_KEYS: Final = ("low", "normal", "high")
 
@@ -297,6 +297,18 @@ SENSOR_DESCRIPTIONS = (
         value_fn=lambda observation: observation.value,
         unit_fn=lambda observation: observation.unit,
         is_primary=True,
+    ),
+    HydroSensorEntityDescription(
+        key="change_1h",
+        translation_key="trend_1_hour",
+        name=None,
+        icon="mdi:trending-neutral",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda observation: trend_value(observation, observation.change_1h),
+        unit_fn=trend_unit,
+        # Only the providers that publish every few minutes (NIWIS has daily
+        # values; Hub'Eau groundwater is left out by its per-type keys).
+        providers=frozenset({"pegelonline", "hubeau"}),
     ),
     HydroSensorEntityDescription(
         key="change_1d",
@@ -1045,6 +1057,7 @@ class HydroObservationSensor(HydroBaseSensor):
             return trend_icon(
                 observation,
                 getattr(observation, key) if observation is not None else None,
+                per_hour=key == "change_1h",
             )
 
         return self.entity_description.icon

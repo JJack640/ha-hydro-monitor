@@ -48,6 +48,9 @@
       "spring_discharge": {
         "name": "Spring discharge"
       },
+      "trend_1_hour": {
+        "name": "1-hour trend"
+      },
       "trend_1_day": {
         "name": "1-day trend"
       },

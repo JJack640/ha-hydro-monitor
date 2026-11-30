@@ -137,6 +137,10 @@ HISTORY_REFRESH: Final = timedelta(hours=6)
 
 # Each update asks for everything of the last hours at the stations' own pace
 # (10 to 15 minutes): the newest row is the value, the rows of the last hour give
+# the 1-hour trend. 6 hours also cover a station that publishes hourly.
+RECENT_HOURS: Final = 6
+RECENT_ROWS: Final = 200
+
 # The national list of stations in service is cached in Home Assistant's
 # storage; the catalog class applies the shared CATALOG_CACHE_HOURS.
 MAX_CODES_PER_REQUEST: Final = 100  # URL length limit 2083 characters

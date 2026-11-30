@@ -61,3 +61,9 @@ def piezo_stations() -> list[dict[str, Any]]:
 def piezo_series(code: str) -> list[dict[str, Any]]:
     """Return the hourly series of a station, newest first."""
     return load(f"piezo_series_{code.replace('/', '_')}.json")["data"]
+STRASBOURG = "A061005051"
+
+
+def recent(grandeur: str) -> list[dict[str, Any]]:
+    """Return the rows of the last 6 hours at the station's own pace, newest first."""
+    return load(f"recent_{STRASBOURG}_{grandeur}.json")["data"]

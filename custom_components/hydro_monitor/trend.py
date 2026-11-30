@@ -27,6 +27,14 @@ _LEVEL_THRESHOLDS_M: Final = {
     HydroMeasurementType.WATER_LEVEL: (0.01, 0.05, 0.25),
 }
 
+# The same, for the change within one hour (the 1-hour trend): a rise of 10 cm
+# in an hour is already a flood wave on a river.
+_LEVEL_THRESHOLDS_PER_HOUR_M: Final = {
+    HydroMeasurementType.GROUNDWATER_LEVEL: (0.001, 0.005, 0.02),
+    HydroMeasurementType.WATER_LEVEL: (0.005, 0.02, 0.10),
+}
+_RELATIVE_THRESHOLDS_PER_HOUR_PCT: Final = (1.0, 5.0, 15.0)
+
 # (stable below, moderate from, strong from), as a percentage of the earlier
 # value. Used for discharge and spring discharge, whose scale differs by
 # orders of magnitude between stations.
@@ -55,8 +63,15 @@ def _metres_per_unit(observation: HydroObservation) -> float:
 
 def _thresholds(
     measurement_type: HydroMeasurementType,
+    *,
+    per_hour: bool = False,
 ) -> tuple[float, float, float]:
     """Return the stable, moderate and strong thresholds for a type."""
+    if per_hour:
+        return _LEVEL_THRESHOLDS_PER_HOUR_M.get(
+            measurement_type, _RELATIVE_THRESHOLDS_PER_HOUR_PCT
+        )
+
     return _LEVEL_THRESHOLDS_M.get(measurement_type, _RELATIVE_THRESHOLDS_PCT)
 
 
@@ -119,14 +134,22 @@ def trend_value(
 def trend_icon(
     observation: HydroObservation,
     change: float | None,
+    *,
+    per_hour: bool = False,
 ) -> str:
-    """Return a direction and strength icon for a change."""
+    """Return a direction and strength icon for a change.
+
+    `per_hour` judges a change within one hour (the 1-hour trend) instead of
+    one over days.
+    """
     score = _score(observation, change)
 
     if score is None:
         return _NEUTRAL_ICON
 
-    stable, moderate, strong = _thresholds(observation.measurement_type)
+    stable, moderate, strong = _thresholds(
+        observation.measurement_type, per_hour=per_hour
+    )
     magnitude = abs(score)
 
     if magnitude < stable:

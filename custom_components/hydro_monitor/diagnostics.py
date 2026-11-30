@@ -244,6 +244,7 @@ async def async_get_config_entry_diagnostics(
                 "is_stale": _is_stale(observation),
                 "trend_state": trend_state(observation),
                 "quality_flag": observation.quality_flag,
+                "change_1h": observation.change_1h,
                 "change_1d": observation.change_1d,
                 "change_7d": observation.change_7d,
                 "minimum_30d": observation.minimum_30d,

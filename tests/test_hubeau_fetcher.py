@@ -31,8 +31,8 @@ def _station() -> HydroStation:
 def _client(grandeur: str = "H") -> MagicMock:
     """A client answering with the real captures of the Rhine at Kehl."""
     client = MagicMock()
-    client.async_get_latest = AsyncMock(
-        return_value=fixtures.latest(fixtures.KEHL, grandeur)
+    client.async_get_recent = AsyncMock(
+        return_value=[fixtures.latest(fixtures.KEHL, grandeur)]
     )
     client.async_get_history = AsyncMock(
         return_value=fixtures.history(fixtures.KEHL, grandeur)
@@ -59,7 +59,7 @@ async def test_water_level_update() -> None:
     assert observation.unit == "cm"
     assert observation.quality_flag == "Non qualifiée"
     assert observation.change_7d is not None
-    client.async_get_latest.assert_awaited_once_with(fixtures.KEHL, "H")
+    client.async_get_recent.assert_awaited_once_with(fixtures.KEHL, "H")
     client.async_get_history.assert_awaited_once_with(fixtures.KEHL, "H")
 
 
@@ -70,7 +70,7 @@ async def test_discharge_update_asks_for_q() -> None:
 
     observation = await _fetcher(client, DISCHARGE).async_update()
 
-    client.async_get_latest.assert_awaited_once_with(fixtures.KEHL, "Q")
+    client.async_get_recent.assert_awaited_once_with(fixtures.KEHL, "Q")
     assert observation.unit == "m³/s"
     assert observation.value == fixtures.latest(fixtures.KEHL, "Q")["resultat_obs"] / 1000
     assert observation.quality_flag == "Douteuse"
@@ -87,7 +87,7 @@ async def test_history_is_kept_between_updates() -> None:
     with patch(MONOTONIC, return_value=1000.0 + SIX_HOURS - 60):
         await fetcher.async_update()
 
-    assert client.async_get_latest.await_count == 2
+    assert client.async_get_recent.await_count == 2
     client.async_get_history.assert_awaited_once()
 
 
@@ -161,7 +161,7 @@ async def test_value_without_a_history() -> None:
 async def test_failure_of_the_newest_observation_fails_the_update() -> None:
     """Test no newest observation, no reading: the coordinator reports it."""
     client = _client()
-    client.async_get_latest.side_effect = HubeauConnectionError("down")
+    client.async_get_recent.side_effect = HubeauConnectionError("down")
 
     with pytest.raises(HubeauConnectionError):
         await _fetcher(client).async_update()
@@ -169,9 +169,9 @@ async def test_failure_of_the_newest_observation_fails_the_update() -> None:
 
 @pytest.mark.asyncio
 async def test_a_silent_station_gives_the_history_value() -> None:
-    """Test no newest observation (None) falls back to the last hourly point."""
+    """Test no recent observation falls back to the last hourly point."""
     client = _client()
-    client.async_get_latest.return_value = None
+    client.async_get_recent.return_value = []
 
     observation = await _fetcher(client).async_update()
 
@@ -185,7 +185,7 @@ async def test_a_silent_station_gives_the_history_value() -> None:
 async def test_a_station_without_any_data() -> None:
     """Test nothing at all: no value, the unit known."""
     client = _client()
-    client.async_get_latest.return_value = None
+    client.async_get_recent.return_value = []
     client.async_get_history.return_value = []
 
     observation = await _fetcher(client).async_update()
@@ -207,7 +207,7 @@ async def test_a_hanging_primary_request_ends_at_the_budget() -> None:
         return {}
 
     client = _client()
-    client.async_get_latest = hang
+    client.async_get_recent = hang
 
     with (
         patch(

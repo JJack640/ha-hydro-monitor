@@ -268,3 +268,20 @@ def test_negative_levels_are_real() -> None:
 
     assert observation.value == -15.0
     assert observation.observed_on == datetime(2026, 11, 22, 11, 0, tzinfo=UTC)
+# --- 1-hour trend and recent rows ---------------------------------------------------
+
+
+def _recent_rows(newest: str, step_minutes: int, count: int, start_mm: float, mm_per_hour: float):
+    from datetime import datetime, timedelta
+
+    end = datetime.fromisoformat(newest)
+    return [
+        {
+            "date_obs": (end - timedelta(minutes=step_minutes * index)).strftime(
+                "%Y-%m-%dT%H:%M:%SZ"
+            ),
+            "resultat_obs": start_mm + mm_per_hour * (count - 1 - index) * step_minutes / 60,
+            "libelle_qualification_obs": "Non qualifiée",
+        }
+        for index in range(count)
+    ]

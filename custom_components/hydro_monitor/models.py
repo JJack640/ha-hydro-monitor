@@ -169,6 +169,7 @@ class HydroObservation:
 
     change_1d: float | None = None
     change_7d: float | None = None
+    change_1h: float | None = None
 
     minimum_30d: float | None = None
     maximum_30d: float | None = None
@@ -272,6 +273,7 @@ class HydroObservation:
     # values for it.
     depth_below_ground: HydroDerivedValue | None = None
 
+    # The station's own history (Hub'Eau): where the value stands in it. When
     # PEGELONLINE's own classification of the current water level against
     # the mean low and mean high water of the gauge (MNW/MHW): "low",
     # "normal" or "high". `level_state_raw` keeps the service's value (it

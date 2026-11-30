@@ -23,8 +23,9 @@ _LOGGER = logging.getLogger(__name__)
 class HubeauObservationFetcher:
     """Produces the Hub'Eau observation for one hydrometry station and type.
 
-    Each update asks for the newest observation (a tiny request, the primary
-    data). The 27-day hourly history that gives trends and extremes changes
+    Each update asks for the observations of the last hours (a tiny request,
+    the primary data: the newest is the value, the last hour gives the 1-hour
+    trend). The 27-day hourly history that gives trends and extremes changes
     slowly, so it is refreshed every few hours and the last one is kept when a
     refresh fails.
     """
@@ -54,11 +55,11 @@ class HubeauObservationFetcher:
     async def async_update(self) -> HydroObservation:
         """Fetch and map the latest Hub'Eau observation.
 
-        Raises HubeauError when the newest observation cannot be fetched.
+        Raises HubeauError when the newest observations cannot be fetched.
         """
         try:
             async with asyncio.timeout(UPDATE_BUDGET_SECONDS):
-                latest = await self.client.async_get_latest(
+                recent = await self.client.async_get_recent(
                     self.station.station_id, self._grandeur
                 )
         except TimeoutError as err:
@@ -82,7 +83,7 @@ class HubeauObservationFetcher:
             else:
                 self._history_loaded_at = time.monotonic()
 
-        return observation_from_hubeau(self.measurement_type, self._history, latest)
+        return observation_from_hubeau(self.measurement_type, self._history, recent)
 
 
 class HubeauGroundwaterFetcher:

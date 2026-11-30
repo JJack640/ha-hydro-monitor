@@ -185,3 +185,14 @@ def test_main_reports_problems_and_exit_codes(capsys, monkeypatch) -> None:
     monkeypatch.setattr(check, "_check_live", drift)
     assert check.main() == 1
     assert "something changed" in capsys.readouterr().out
+
+
+def test_recent_rows_problems() -> None:
+    rows = fixtures.recent("H")
+
+    assert check.check_recent("H", rows[:2]) != []
+    assert check.check_recent("H", None) != []
+    assert any("newest first" in p for p in check.check_recent("H", list(reversed(rows))))
+    assert check.check_recent("H", [*rows[:-1], {**rows[-1], "resultat_obs": "x"}]) != []
+    assert check.check_recent("H", [*rows[:-1], {**rows[-1], "date_obs": "x"}]) != []
+    assert check.check_recent("H", [*rows[:-1], 3]) != []

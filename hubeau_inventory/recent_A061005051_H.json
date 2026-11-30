@@ -1,0 +1,201 @@
+{
+  "api_version": "2.0.1",
+  "count": 32,
+  "data": [
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T20:00:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1181.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T19:50:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1164.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T19:40:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1150.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T19:30:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1122.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T19:20:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1141.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T19:10:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1144.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T19:00:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1122.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T18:50:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1108.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T18:40:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1111.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T18:30:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1104.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T18:20:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1111.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T18:10:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1108.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T18:00:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1079.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T17:50:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1122.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T17:40:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1074.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T17:30:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1080.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T17:20:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1067.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T17:10:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1049.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T17:00:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1053.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T16:50:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1064.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T16:40:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1046.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T16:30:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1046.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T16:20:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1034.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T16:10:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 1000.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T16:00:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 972.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T15:50:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 978.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T15:40:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 954.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T15:30:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 929.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T15:20:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 954.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T15:10:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 954.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T15:00:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 958.0
+    },
+    {
+      "code_station": "A061005051",
+      "date_obs": "2026-11-29T14:50:00Z",
+      "libelle_qualification_obs": "Non qualifiée",
+      "resultat_obs": 958.0
+    }
+  ],
+  "first": "https://hubeau.eaufrance.fr/api/v2/hydrometrie/observations_tr?code_entite=A061005051&grandeur_hydro=H&date_debut_obs=2026-11-29T14:40:33Z&sort=desc&fields=code_station,date_obs,resultat_obs,libelle_qualification_obs&cursor=&size=200",
+  "next": null,
+  "prev": null
+}

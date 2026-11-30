@@ -20,6 +20,7 @@ from .mapper import station_from_pegelonline
 OBSERVATION_SENSOR_KEYS = frozenset(
     {
         "value",
+        "change_1h",
         "change_1d",
         "change_7d",
         "trend_state",

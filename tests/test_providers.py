@@ -182,6 +182,7 @@ def test_pegelonline_sensors_are_only_what_a_raw_series_can_fill() -> None:
 
     assert keys == {
         "value",
+        "change_1h",
         "change_1d",
         "change_7d",
         "trend_state",
@@ -361,6 +362,7 @@ def test_hubeau_sensor_keys_are_real_sensors_a_raw_series_can_fill() -> None:
 
     assert keys == {
         "value",
+        "change_1h",
         "change_1d",
         "change_7d",
         "trend_state",
