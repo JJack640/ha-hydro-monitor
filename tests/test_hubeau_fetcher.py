@@ -192,3 +192,51 @@ async def test_a_station_without_any_data() -> None:
 
     assert observation.value is None
     assert observation.unit == "cm"
+
+
+# --- update budget ---------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_a_hanging_primary_request_ends_at_the_budget() -> None:
+    """Test the first update cannot hold up the start of Home Assistant."""
+    import asyncio
+
+    async def hang(*_args: object) -> dict:
+        await asyncio.sleep(10)
+        return {}
+
+    client = _client()
+    client.async_get_latest = hang
+
+    with (
+        patch(
+            "custom_components.hydro_monitor.providers.hubeau.fetcher."
+            "UPDATE_BUDGET_SECONDS",
+            0.01,
+        ),
+        pytest.raises(HubeauConnectionError, match="did not answer"),
+    ):
+        await _fetcher(client).async_update()
+
+
+@pytest.mark.asyncio
+async def test_a_hanging_history_does_not_take_the_value_down() -> None:
+    """Test the optional history has its own, shorter budget and is tolerated."""
+    import asyncio
+
+    async def hang(*_args: object) -> list:
+        await asyncio.sleep(10)
+        return []
+
+    client = _client()
+    client.async_get_history = hang
+
+    with patch(
+        "custom_components.hydro_monitor.providers.hubeau.fetcher."
+        "HISTORY_BUDGET_SECONDS",
+        0.01,
+    ):
+        observation = await _fetcher(client).async_update()
+
+    assert observation.value is not None

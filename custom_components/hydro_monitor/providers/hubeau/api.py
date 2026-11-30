@@ -98,6 +98,56 @@ class HubeauClient:
         self._session = session
         self._retry_delay = retry_delay
 
+    async def _request_json(
+        self,
+        url: str,
+        params: dict[str, str | int],
+        *,
+        timeout: float,
+        retries: int,
+    ) -> Any:
+        """GET a URL and return its parsed JSON.
+
+        HTTP 206 (more pages follow) is a success. A request that times out,
+        fails with a server error or comes back as something other than JSON (a
+        web page, as happened for a day on 2026-11-18) is tried again, waiting
+        twice as long each time; a client error is not.
+        """
+        last_error: Exception | None = None
+
+        for attempt in range(retries + 1):
+            if attempt:
+                await asyncio.sleep(self._retry_delay * 2 ** (attempt - 1))
+
+            try:
+                async with self._session.get(
+                    URL(url),
+                    params=params,
+                    headers={
+                        "Accept": "application/json",
+                        "User-Agent": USER_AGENT,
+                    },
+                    timeout=timeout,
+                ) as response:
+                    response.raise_for_status()
+                    return await response.json(content_type=None)
+            except ClientResponseError as err:
+                if err.status < 500 and err.status != 429:
+                    raise HubeauConnectionError(
+                        f"HTTP {err.status}: {err.message}"
+                    ) from err
+
+                last_error = HubeauConnectionError(f"HTTP {err.status}: {err.message}")
+            except (ClientError, TimeoutError) as err:
+                last_error = HubeauConnectionError(str(err) or type(err).__name__)
+            except ValueError:
+                last_error = HubeauResponseError(
+                    "Hub'Eau answered with a web page instead of data"
+                )
+
+        assert last_error is not None
+        raise last_error
+
     async def _get_json(
         self,
         base_url: str,
@@ -107,50 +157,15 @@ class HubeauClient:
         timeout: float = REQUEST_TIMEOUT_SECONDS,
         retries: int = REQUEST_RETRIES,
     ) -> dict[str, Any]:
-        """GET a path and return the JSON object.
+        """GET an endpoint and return the JSON object with its `data` list."""
+        data = await self._request_json(
+            f"{base_url}/{path}", params, timeout=timeout, retries=retries
+        )
 
-        HTTP 206 (more pages follow) is a success. A request that times out or
-        fails with a server error is tried again (`retries` times); a client
-        error is not.
-        """
-        last_error: Exception | None = None
+        if not isinstance(data, dict) or not isinstance(data.get("data"), list):
+            raise HubeauResponseError("Response has no data list")
 
-        for attempt in range(retries + 1):
-            if attempt:
-                await asyncio.sleep(self._retry_delay)
-
-            try:
-                async with self._session.get(
-                    URL(f"{base_url}/{path}"),
-                    params=params,
-                    headers={
-                        "Accept": "application/json",
-                        "User-Agent": USER_AGENT,
-                    },
-                    timeout=timeout,
-                ) as response:
-                    response.raise_for_status()
-                    data = await response.json(content_type=None)
-            except ClientResponseError as err:
-                if err.status < 500 and err.status != 429:
-                    raise HubeauConnectionError(
-                        f"HTTP {err.status}: {err.message}"
-                    ) from err
-
-                last_error = err
-                continue
-            except (ClientError, TimeoutError) as err:
-                last_error = err
-                continue
-            except ValueError as err:
-                raise HubeauResponseError("Invalid JSON") from err
-
-            if not isinstance(data, dict) or not isinstance(data.get("data"), list):
-                raise HubeauResponseError("Response has no data list")
-
-            return data
-
-        raise HubeauConnectionError(str(last_error)) from last_error
+        return data
 
     async def _get_all_pages(
         self,

@@ -135,6 +135,8 @@ HISTORY_DAYS: Final = 27
 HISTORY_TIMESTEP_MINUTES: Final = 60
 HISTORY_REFRESH: Final = timedelta(hours=6)
 
+# Each update asks for everything of the last hours at the stations' own pace
+# (10 to 15 minutes): the newest row is the value, the rows of the last hour give
 # The national list of stations in service is cached in Home Assistant's
 # storage; the catalog class applies the shared CATALOG_CACHE_HOURS.
 MAX_CODES_PER_REQUEST: Final = 100  # URL length limit 2083 characters
@@ -151,15 +153,24 @@ SEARCH_BUDGET_SECONDS: Final = 45  # includes the first download of the list
 # Hub'Eau answers, three times as long when it hangs now and then).
 GROUNDWATER_SEARCH_BUDGET_SECONDS: Final = 60
 
-# Hub'Eau sometimes lets a request hang (about one in five to ten), so the
-# timeout is short and a failed request is tried once more.
-REQUEST_TIMEOUT_SECONDS: Final = 30
-REQUEST_RETRIES: Final = 1
-RETRY_DELAY_SECONDS: Final = 1.0
+# Hub'Eau sometimes lets a request hang (about one in five to ten), answers 503
+# when asked too fast, and on 2026-11-18 served a web page instead of data for a
+# day. A request is therefore cut off after 15 seconds and tried up to twice
+# more, waiting 2 and then 4 seconds (RETRY_DELAY_SECONDS doubles each time).
+REQUEST_TIMEOUT_SECONDS: Final = 15
+REQUEST_RETRIES: Final = 2
+RETRY_DELAY_SECONDS: Final = 2.0
+
+# One update of a coordinator may take this long (several attempts at 15 s each
+# would take about 50 s). The first update runs while Home Assistant sets the
+# entry up, so a longer wait would hold up the start; a failure then becomes
+# Home Assistant's own "not ready, retry later". A hydrometry update spends it
+UPDATE_BUDGET_SECONDS: Final = 40
+HISTORY_BUDGET_SECONDS: Final = 15
 
 # The groundwater catalog asks for many small, usually fast answers (0.1-3 s) at
 # once, so a hang would almost always be hit: it is cut off after 12 seconds and
-# the request is tried up to twice more.
+# the request is tried up to twice more (with the same backoff).
 BULK_REQUEST_TIMEOUT_SECONDS: Final = 12
 BULK_REQUEST_RETRIES: Final = 2
 

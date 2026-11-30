@@ -121,7 +121,7 @@ async def test_requests_identify_the_integration() -> None:
 
     (call,) = session.calls
     assert call["headers"] == {"Accept": "application/json", "User-Agent": USER_AGENT}
-    assert call["timeout"] == 30
+    assert call["timeout"] == 15
     assert not any(character.isdigit() for character in USER_AGENT)
 
 
@@ -316,8 +316,8 @@ async def test_client_errors_are_not_retried() -> None:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("status", [429, 500, 502, 503])
-async def test_server_errors_are_retried_once(status: int) -> None:
-    """Test a busy or failing server gets a second try."""
+async def test_server_errors_are_retried(status: int) -> None:
+    """Test a busy or failing server gets another try."""
     client, session = _client(_status_error(status), _data([{"code_station": "A"}]))
 
     assert await client.async_get_stations_in_radius(0, 0, 1)
@@ -335,25 +335,67 @@ async def test_a_hanging_request_is_retried(error: Exception) -> None:
 
 
 @pytest.mark.asyncio
-async def test_two_failures_in_a_row_give_up() -> None:
-    """Test one retry only: the second failure is reported."""
-    client, session = _client(TimeoutError(), TimeoutError(), _data([]))
+async def test_two_failures_in_a_row_are_survived() -> None:
+    """Test three attempts: the third one succeeds."""
+    client, session = _client(TimeoutError(), TimeoutError(), _data([{"code_station": "A"}]))
+
+    assert await client.async_get_stations_in_radius(0, 0, 1)
+    assert len(session.calls) == 3
+
+
+@pytest.mark.asyncio
+async def test_three_failures_in_a_row_give_up() -> None:
+    """Test three attempts only: the last failure is reported."""
+    client, session = _client(TimeoutError(), TimeoutError(), TimeoutError(), _data([]))
 
     with pytest.raises(HubeauConnectionError):
         await client.async_get_stations_in_radius(0, 0, 1)
 
-    assert len(session.calls) == 2
+    assert len(session.calls) == 3
 
 
 @pytest.mark.asyncio
-async def test_invalid_json_is_a_response_error() -> None:
-    """Test a body that is not JSON is not retried."""
-    client, session = _client(_FakeResponse(ValueError("bad json")))
+async def test_retries_wait_longer_each_time(monkeypatch) -> None:
+    """Test the pause doubles: 2 s, then 4 s (Hub'Eau answers 503 when asked fast)."""
+    waits: list[float] = []
 
-    with pytest.raises(HubeauResponseError, match="Invalid JSON"):
+    async def fake_sleep(seconds: float) -> None:
+        waits.append(seconds)
+
+    monkeypatch.setattr(
+        "custom_components.hydro_monitor.providers.hubeau.api.asyncio.sleep",
+        fake_sleep,
+    )
+    session = _FakeSession(_status_error(503), _status_error(503), _data([]))
+    client = HubeauClient(session)  # type: ignore[arg-type]
+
+    await client.async_get_stations_in_radius(0, 0, 1)
+
+    assert waits == [2.0, 4.0]
+
+
+@pytest.mark.asyncio
+async def test_a_web_page_instead_of_data_is_retried_then_reported() -> None:
+    """Test a body that is not JSON (as on 2026-11-18) is retried, then explained."""
+    client, session = _client(
+        *(_FakeResponse(ValueError("<html>")) for _ in range(3))
+    )
+
+    with pytest.raises(HubeauResponseError, match="web page instead of data"):
         await client.async_get_stations_in_radius(0, 0, 1)
 
-    assert len(session.calls) == 1
+    assert len(session.calls) == 3
+
+
+@pytest.mark.asyncio
+async def test_a_single_web_page_is_survived() -> None:
+    """Test one odd answer does not take an update down."""
+    client, session = _client(
+        _FakeResponse(ValueError("<html>")), _data([{"code_station": "A"}])
+    )
+
+    assert await client.async_get_stations_in_radius(0, 0, 1)
+    assert len(session.calls) == 2
 
 
 @pytest.mark.asyncio

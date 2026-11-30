@@ -668,7 +668,7 @@ async def test_a_single_station_request_keeps_the_normal_timeout() -> None:
 
     await client.async_get_groundwater_series(fixtures.SCHORBACH)
 
-    assert session.calls[0]["timeout"] == 30
+    assert session.calls[0]["timeout"] == 15
 
 
 # --- fetcher -----------------------------------------------------------------

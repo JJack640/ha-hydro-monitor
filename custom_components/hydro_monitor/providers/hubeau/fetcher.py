@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from typing import Any
 
 from ...models import HydroMeasurementType, HydroObservation, HydroStation
-from .api import HubeauClient, HubeauError
-from .const import HISTORY_REFRESH, HYDRO_TO_HUBEAU_GRANDEUR
+from .api import HubeauClient, HubeauConnectionError, HubeauError
+from .const import (
+    HISTORY_BUDGET_SECONDS,
+    HISTORY_REFRESH,
+    HYDRO_TO_HUBEAU_GRANDEUR,
+    UPDATE_BUDGET_SECONDS,
+)
 from .mapper import groundwater_observation_from_hubeau, observation_from_hubeau
 
 _LOGGER = logging.getLogger(__name__)
@@ -50,21 +56,28 @@ class HubeauObservationFetcher:
 
         Raises HubeauError when the newest observation cannot be fetched.
         """
-        latest = await self.client.async_get_latest(
-            self.station.station_id, self._grandeur
-        )
+        try:
+            async with asyncio.timeout(UPDATE_BUDGET_SECONDS):
+                latest = await self.client.async_get_latest(
+                    self.station.station_id, self._grandeur
+                )
+        except TimeoutError as err:
+            raise HubeauConnectionError(
+                f"Hub'Eau did not answer within {UPDATE_BUDGET_SECONDS} seconds"
+            ) from err
 
         if not self._history_is_fresh():
             try:
-                self._history = await self.client.async_get_history(
-                    self.station.station_id, self._grandeur
-                )
-            except HubeauError as err:
+                async with asyncio.timeout(HISTORY_BUDGET_SECONDS):
+                    self._history = await self.client.async_get_history(
+                        self.station.station_id, self._grandeur
+                    )
+            except (HubeauError, TimeoutError) as err:
                 _LOGGER.warning(
                     "Could not refresh the Hub'Eau history of %s (%s): %s",
                     self.station.station_id,
                     self.measurement_type.value,
-                    err,
+                    str(err) or "timeout",
                 )
             else:
                 self._history_loaded_at = time.monotonic()
@@ -88,9 +101,15 @@ class HubeauGroundwaterFetcher:
 
     async def async_update(self) -> HydroObservation:
         """Fetch and map the groundwater series."""
-        series = await self.client.async_get_groundwater_series(
-            self.station.station_id
-        )
+        try:
+            async with asyncio.timeout(UPDATE_BUDGET_SECONDS):
+                series = await self.client.async_get_groundwater_series(
+                    self.station.station_id
+                )
+        except TimeoutError as err:
+            raise HubeauConnectionError(
+                f"Hub'Eau did not answer within {UPDATE_BUDGET_SECONDS} seconds"
+            ) from err
 
         return groundwater_observation_from_hubeau(
             series, self.station.elevation_ground
