@@ -4,7 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## v0.5.0-beta2 (2026-11-30)
+
+Pre-release on top of `v0.5.0-beta1`. The Marketplace (and HACS) keep offering
+v0.4.0 as the stable version; switch on **Pre-release** on the Hydro Monitor page
+to try this one.
 
 What the other Hub'Eau integration ([`benlepa0/hubeau-ha`](https://github.com/benlepa0/hubeau-ha))
 does better, reworked and checked against the live services (see
