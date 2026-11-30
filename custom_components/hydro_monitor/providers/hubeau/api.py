@@ -37,6 +37,7 @@ from .const import (
     RETRY_DELAY_SECONDS,
     STATION_FIELDS,
     STATIONS_ENDPOINT,
+    VIGICRUES_URL,
 )
 
 # No version on purpose: it would go stale.
@@ -348,6 +349,61 @@ class HubeauClient:
         latest = await self.async_get_latest(code_station, grandeur)
 
         return [latest] if latest else []
+
+    async def async_get_vigicrues_recent(
+        self, code_station: str, grandeur: str
+    ) -> list[dict[str, Any]]:
+        """Return the last hours from Vigicrues, newest first, in Hub'Eau's shape.
+
+        The fallback for when Hub'Eau does not answer: Vigicrues publishes the
+        same measurements. Its series come as `[epoch milliseconds, value]` in
+        metres and cubic metres per second; they are returned like Hub'Eau's own
+        rows (`date_obs`, `resultat_obs` in millimetres and litres per second) so
+        that mapping and trends stay the same.
+        """
+        data = await self._request_json(
+            VIGICRUES_URL,
+            {
+                "CdStationHydro": code_station,
+                "GrdSerie": grandeur,
+                "FormatSortie": "simple",
+            },
+            timeout=REQUEST_TIMEOUT_SECONDS,
+            retries=REQUEST_RETRIES,
+        )
+        series = data.get("Serie") if isinstance(data, dict) else None
+        points = series.get("ObssHydro") if isinstance(series, dict) else None
+
+        if not isinstance(points, list):
+            raise HubeauResponseError("Vigicrues answer has no series")
+
+        oldest = datetime.now(UTC) - timedelta(hours=RECENT_HOURS)
+        rows: list[dict[str, Any]] = []
+
+        for point in points:
+            if (
+                not isinstance(point, list | tuple)
+                or len(point) != 2
+                or not isinstance(point[0], int | float)
+                or not isinstance(point[1], int | float)
+                or isinstance(point[1], bool)
+            ):
+                continue
+
+            moment = datetime.fromtimestamp(point[0] / 1000, UTC)
+
+            if moment >= oldest:
+                rows.append(
+                    {
+                        "date_obs": _iso(moment),
+                        "resultat_obs": round(point[1] * 1000, 3),
+                        "libelle_qualification_obs": None,
+                    }
+                )
+
+        rows.sort(key=lambda row: row["date_obs"], reverse=True)
+
+        return rows
 
     async def async_get_history(
         self, code_station: str, grandeur: str

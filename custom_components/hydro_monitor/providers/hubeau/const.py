@@ -169,7 +169,11 @@ RETRY_DELAY_SECONDS: Final = 2.0
 # would take about 50 s). The first update runs while Home Assistant sets the
 # entry up, so a longer wait would hold up the start; a failure then becomes
 # Home Assistant's own "not ready, retry later". A hydrometry update spends it
+# on Hub'Eau first and, when that fails, on the Vigicrues fallback.
 UPDATE_BUDGET_SECONDS: Final = 40
+PRIMARY_BUDGET_SECONDS: Final = 25
+FALLBACK_BUDGET_SECONDS: Final = 15
+# The history is optional extra data: it must not use up the budget.
 HISTORY_BUDGET_SECONDS: Final = 15
 
 # The groundwater catalog asks for many small, usually fast answers (0.1-3 s) at
@@ -177,6 +181,14 @@ HISTORY_BUDGET_SECONDS: Final = 15
 # the request is tried up to twice more (with the same backoff).
 BULK_REQUEST_TIMEOUT_SECONDS: Final = 12
 BULK_REQUEST_RETRIES: Final = 2
+
+# Vigicrues (Service central Vigicrues) publishes the same measurements Hub'Eau
+# distributes, already in metres and cubic metres per second. Its JSON service is
+# not documented (data.gouv.fr only names the XML one) and the dataset says it is
+# provided in anticipation of a wider offer: it is the fallback for when Hub'Eau
+# does not answer, not a source of its own. Same licence (Licence Ouverte).
+VIGICRUES_URL: Final = "https://www.vigicrues.gouv.fr/services/observations.json/index.php"
+FALLBACK_QUALITY: Final = "Vigicrues (fallback, Hub'Eau unavailable)"
 
 LICENSE_NAME: Final = "Licence Ouverte (Etalab)"
 

@@ -187,6 +187,25 @@ def test_main_reports_problems_and_exit_codes(capsys, monkeypatch) -> None:
     assert "something changed" in capsys.readouterr().out
 
 
+def _vigicrues_rows(value_mm: float, count: int = 10) -> list[dict]:
+    return [
+        {
+            "date_obs": f"2026-11-29T{20 - index // 6:02d}:{(5 - index % 6) * 10:02d}:00Z",
+            "resultat_obs": value_mm,
+            "libelle_qualification_obs": None,
+        }
+        for index in range(count)
+    ]
+
+
+def test_vigicrues_rows_pass_and_a_unit_change_is_noticed() -> None:
+    assert check.check_vigicrues("V", _vigicrues_rows(1180.0)) == []
+    # Centimetres instead of metres would arrive as 118 mm after our conversion.
+    assert any("unit" in p for p in check.check_vigicrues("V", _vigicrues_rows(118.0)))
+    assert check.check_vigicrues("V", _vigicrues_rows(1180.0, count=2)) != []
+    assert check.check_vigicrues("V", None) != []
+
+
 def test_recent_rows_problems() -> None:
     rows = fixtures.recent("H")
 

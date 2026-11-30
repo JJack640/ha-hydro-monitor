@@ -5,14 +5,18 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from dataclasses import replace
 from typing import Any
 
 from ...models import HydroMeasurementType, HydroObservation, HydroStation
 from .api import HubeauClient, HubeauConnectionError, HubeauError
 from .const import (
+    FALLBACK_BUDGET_SECONDS,
+    FALLBACK_QUALITY,
     HISTORY_BUDGET_SECONDS,
     HISTORY_REFRESH,
     HYDRO_TO_HUBEAU_GRANDEUR,
+    PRIMARY_BUDGET_SECONDS,
     UPDATE_BUDGET_SECONDS,
 )
 from .mapper import groundwater_observation_from_hubeau, observation_from_hubeau
@@ -27,7 +31,8 @@ class HubeauObservationFetcher:
     the primary data: the newest is the value, the last hour gives the 1-hour
     trend). The 27-day hourly history that gives trends and extremes changes
     slowly, so it is refreshed every few hours and the last one is kept when a
-    refresh fails.
+    refresh fails. When Hub'Eau does not answer, Vigicrues (the producer of the
+    same measurements) fills in.
     """
 
     def __init__(
@@ -43,6 +48,7 @@ class HubeauObservationFetcher:
         self._grandeur = HYDRO_TO_HUBEAU_GRANDEUR[measurement_type]
         self._history: list[dict[str, Any]] = []
         self._history_loaded_at: float | None = None
+        self._using_fallback = False
 
     def _history_is_fresh(self) -> bool:
         """Return whether the cached history is recent enough."""
@@ -52,22 +58,67 @@ class HubeauObservationFetcher:
             < HISTORY_REFRESH.total_seconds()
         )
 
+    async def _async_recent(self) -> tuple[list[dict[str, Any]], bool]:
+        """Return the recent rows and whether they come from the fallback.
+
+        Hub'Eau first; when it does not answer (after its retries, within its
+        part of the update budget) Vigicrues publishes the same measurements.
+        """
+        try:
+            async with asyncio.timeout(PRIMARY_BUDGET_SECONDS):
+                return (
+                    await self.client.async_get_recent(
+                        self.station.station_id, self._grandeur
+                    ),
+                    False,
+                )
+        except (HubeauError, TimeoutError) as err:
+            hubeau_error: HubeauError = (
+                err
+                if isinstance(err, HubeauError)
+                else HubeauConnectionError(
+                    f"Hub'Eau did not answer within {PRIMARY_BUDGET_SECONDS} seconds"
+                )
+            )
+
+        try:
+            async with asyncio.timeout(FALLBACK_BUDGET_SECONDS):
+                rows = await self.client.async_get_vigicrues_recent(
+                    self.station.station_id, self._grandeur
+                )
+        except (HubeauError, TimeoutError) as err:
+            raise HubeauConnectionError(
+                f"{hubeau_error}; the Vigicrues fallback failed too: {str(err) or 'timeout'}"
+            ) from hubeau_error
+
+        if not rows:
+            raise HubeauConnectionError(
+                f"{hubeau_error}; Vigicrues has no recent data for this station"
+            ) from hubeau_error
+
+        return rows, True
+
     async def async_update(self) -> HydroObservation:
         """Fetch and map the latest Hub'Eau observation.
 
-        Raises HubeauError when the newest observations cannot be fetched.
+        Raises HubeauError when neither Hub'Eau nor the Vigicrues fallback can
+        give the newest observations.
         """
-        try:
-            async with asyncio.timeout(UPDATE_BUDGET_SECONDS):
-                recent = await self.client.async_get_recent(
-                    self.station.station_id, self._grandeur
-                )
-        except TimeoutError as err:
-            raise HubeauConnectionError(
-                f"Hub'Eau did not answer within {UPDATE_BUDGET_SECONDS} seconds"
-            ) from err
+        recent, fallback = await self._async_recent()
 
-        if not self._history_is_fresh():
+        if fallback != self._using_fallback:
+            self._using_fallback = fallback
+            _LOGGER.log(
+                logging.WARNING if fallback else logging.INFO,
+                "%s (%s): %s",
+                self.station.station_id,
+                self.measurement_type.value,
+                "Hub'Eau does not answer, taking the measurements from Vigicrues"
+                if fallback
+                else "Hub'Eau answers again",
+            )
+
+        if not fallback and not self._history_is_fresh():
             try:
                 async with asyncio.timeout(HISTORY_BUDGET_SECONDS):
                     self._history = await self.client.async_get_history(
@@ -83,7 +134,14 @@ class HubeauObservationFetcher:
             else:
                 self._history_loaded_at = time.monotonic()
 
-        return observation_from_hubeau(self.measurement_type, self._history, recent)
+        observation = observation_from_hubeau(
+            self.measurement_type, self._history, recent
+        )
+
+        if fallback:
+            return replace(observation, quality_flag=FALLBACK_QUALITY)
+
+        return observation
 
 
 class HubeauGroundwaterFetcher:

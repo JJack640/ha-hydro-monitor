@@ -457,3 +457,84 @@ async def test_a_station_without_any_observation_gives_nothing() -> None:
     client, _session = _client(_data([]), _data([]))
 
     assert await client.async_get_recent("A060005050", "H") == []
+
+
+# --- Vigicrues fallback -----------------------------------------------------------
+
+
+def _vigicrues(points: list, **extra: object) -> dict:
+    return {"Serie": {"CdStationHydro": "A061005051", "ObssHydro": points, **extra}}
+
+
+def _epoch_ms(minutes_ago: float) -> int:
+    return int((datetime.now(UTC) - timedelta(minutes=minutes_ago)).timestamp() * 1000)
+
+
+@pytest.mark.asyncio
+async def test_vigicrues_rows_come_back_in_hubeau_shape_and_units() -> None:
+    """Test metres become millimetres, m³/s litres per second, newest first."""
+    client, session = _client(
+        _vigicrues([[_epoch_ms(60), 1.15], [_epoch_ms(10), 1.18], [_epoch_ms(30), 1.17]])
+    )
+
+    rows = await client.async_get_vigicrues_recent("A061005051", "H")
+
+    assert [row["resultat_obs"] for row in rows] == [1180.0, 1170.0, 1150.0]
+    assert all(row["date_obs"].endswith("Z") for row in rows)
+    assert rows[0]["date_obs"] > rows[1]["date_obs"] > rows[2]["date_obs"]
+    assert all(row["libelle_qualification_obs"] is None for row in rows)
+    (call,) = session.calls
+    assert call["url"] == "https://www.vigicrues.gouv.fr/services/observations.json/index.php"
+    assert call["params"] == {
+        "CdStationHydro": "A061005051",
+        "GrdSerie": "H",
+        "FormatSortie": "simple",
+    }
+
+
+@pytest.mark.asyncio
+async def test_vigicrues_floating_point_noise_is_rounded_away() -> None:
+    client, _ = _client(_vigicrues([[_epoch_ms(10), 1.18]]))
+
+    (row,) = await client.async_get_vigicrues_recent("A061005051", "H")
+
+    assert row["resultat_obs"] == 1180.0
+
+
+@pytest.mark.asyncio
+async def test_vigicrues_rows_older_than_the_recent_window_and_bad_points_are_dropped() -> None:
+    client, _ = _client(
+        _vigicrues(
+            [
+                [_epoch_ms(60 * 24), 1.0],  # a day old
+                [_epoch_ms(10), None],  # no value
+                [_epoch_ms(11), True],
+                [_epoch_ms(12), "x"],
+                ["x", 1.0],
+                [_epoch_ms(13)],  # not a pair
+                "junk",
+                [_epoch_ms(14), 1.2],
+            ]
+        )
+    )
+
+    rows = await client.async_get_vigicrues_recent("A061005051", "H")
+
+    assert [row["resultat_obs"] for row in rows] == [1200.0]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("payload", [{}, [], "x", {"Serie": None}, {"Serie": {}}, {"Serie": {"ObssHydro": "x"}}])
+async def test_vigicrues_answer_without_a_series_is_a_response_error(payload: object) -> None:
+    client, _ = _client(payload)
+
+    with pytest.raises(HubeauResponseError, match="Vigicrues"):
+        await client.async_get_vigicrues_recent("A061005051", "H")
+
+
+@pytest.mark.asyncio
+async def test_vigicrues_is_retried_like_hubeau() -> None:
+    client, session = _client(TimeoutError(), _vigicrues([[_epoch_ms(5), 1.0]]))
+
+    assert await client.async_get_vigicrues_recent("A061005051", "H")
+    assert len(session.calls) == 2

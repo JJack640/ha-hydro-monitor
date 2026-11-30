@@ -67,3 +67,8 @@ STRASBOURG = "A061005051"
 def recent(grandeur: str) -> list[dict[str, Any]]:
     """Return the rows of the last 6 hours at the station's own pace, newest first."""
     return load(f"recent_{STRASBOURG}_{grandeur}.json")["data"]
+
+
+def vigicrues(grandeur: str) -> dict[str, Any]:
+    """Return Vigicrues' answer (the last 60 points, epoch milliseconds)."""
+    return load(f"vigicrues_{STRASBOURG}_{grandeur}.json")

@@ -37,6 +37,10 @@ def _client(grandeur: str = "H") -> MagicMock:
     client.async_get_history = AsyncMock(
         return_value=fixtures.history(fixtures.KEHL, grandeur)
     )
+    # Vigicrues, the fallback: down unless a test says otherwise.
+    client.async_get_vigicrues_recent = AsyncMock(
+        side_effect=HubeauConnectionError("vigicrues down")
+    )
     return client
 
 
@@ -212,7 +216,7 @@ async def test_a_hanging_primary_request_ends_at_the_budget() -> None:
     with (
         patch(
             "custom_components.hydro_monitor.providers.hubeau.fetcher."
-            "UPDATE_BUDGET_SECONDS",
+            "PRIMARY_BUDGET_SECONDS",
             0.01,
         ),
         pytest.raises(HubeauConnectionError, match="did not answer"),
@@ -240,3 +244,108 @@ async def test_a_hanging_history_does_not_take_the_value_down() -> None:
         observation = await _fetcher(client).async_update()
 
     assert observation.value is not None
+
+
+# --- Vigicrues fallback ------------------------------------------------------------
+
+
+def _vigicrues_rows(newest: str = "2026-11-22T10:20:00Z", count: int = 12):
+    """Rows as the client returns them: newest first, mm, 10-minute steps."""
+    from datetime import datetime, timedelta
+
+    end = datetime.fromisoformat(newest.replace("Z", "+00:00"))
+
+    return [
+        {
+            "date_obs": (end - timedelta(minutes=10 * index)).strftime(
+                "%Y-%m-%dT%H:%M:%SZ"
+            ),
+            "resultat_obs": 2100.0 - 5.0 * index,
+            "libelle_qualification_obs": None,
+        }
+        for index in range(count)
+    ]
+
+
+@pytest.mark.asyncio
+async def test_vigicrues_takes_over_when_hubeau_does_not_answer(caplog) -> None:
+    """Test the entry keeps its value (marked) while Hub'Eau is down."""
+    client = _client()
+    client.async_get_recent.side_effect = HubeauConnectionError("503")
+    client.async_get_vigicrues_recent = AsyncMock(return_value=_vigicrues_rows())
+
+    observation = await _fetcher(client).async_update()
+
+    assert observation.value == 210.0  # 2100 mm
+    assert observation.quality_flag == "Vigicrues (fallback, Hub'Eau unavailable)"
+    client.async_get_vigicrues_recent.assert_awaited_once_with(fixtures.KEHL, "H")
+    # Hub'Eau is not asked for its history while it is down; the cached one stays.
+    client.async_get_history.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_the_fallback_is_logged_when_it_starts_and_when_it_ends(caplog) -> None:
+    """Test one warning going in, one info coming out, nothing in between."""
+    import logging
+
+    client = _client()
+    fetcher = _fetcher(client)
+    client.async_get_vigicrues_recent = AsyncMock(return_value=_vigicrues_rows())
+
+    with caplog.at_level(logging.INFO):
+        client.async_get_recent.side_effect = HubeauConnectionError("503")
+        await fetcher.async_update()
+        await fetcher.async_update()
+        client.async_get_recent.side_effect = None
+        client.async_get_recent.return_value = [fixtures.latest(fixtures.KEHL, "H")]
+        observation = await fetcher.async_update()
+
+    messages = [r.getMessage() for r in caplog.records if "Hub'Eau" in r.getMessage()]
+    assert sum("taking the measurements from Vigicrues" in m for m in messages) == 1
+    assert sum("answers again" in m for m in messages) == 1
+    assert observation.quality_flag != "Vigicrues (fallback, Hub'Eau unavailable)"
+
+
+@pytest.mark.asyncio
+async def test_when_both_sources_fail_the_error_names_both() -> None:
+    client = _client()
+    client.async_get_recent.side_effect = HubeauConnectionError("HTTP 503")
+
+    with pytest.raises(HubeauConnectionError) as error:
+        await _fetcher(client).async_update()
+
+    assert "HTTP 503" in str(error.value)
+    assert "Vigicrues fallback failed too" in str(error.value)
+
+
+@pytest.mark.asyncio
+async def test_a_vigicrues_answer_without_recent_rows_is_not_a_value() -> None:
+    client = _client()
+    client.async_get_recent.side_effect = HubeauConnectionError("HTTP 503")
+    client.async_get_vigicrues_recent = AsyncMock(return_value=[])
+
+    with pytest.raises(HubeauConnectionError, match="no recent data"):
+        await _fetcher(client).async_update()
+
+
+@pytest.mark.asyncio
+async def test_a_hanging_hubeau_falls_back_within_the_budget() -> None:
+    """Test a hang (not an error) also ends in the fallback."""
+    import asyncio
+
+    async def hang(*_args: object) -> list:
+        await asyncio.sleep(10)
+        return []
+
+    client = _client()
+    client.async_get_recent = hang
+    client.async_get_vigicrues_recent = AsyncMock(return_value=_vigicrues_rows())
+
+    with patch(
+        "custom_components.hydro_monitor.providers.hubeau.fetcher."
+        "PRIMARY_BUDGET_SECONDS",
+        0.01,
+    ):
+        observation = await _fetcher(client).async_update()
+
+    assert observation.quality_flag == "Vigicrues (fallback, Hub'Eau unavailable)"

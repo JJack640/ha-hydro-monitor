@@ -12,6 +12,8 @@ groundwater stations) and verifies what the provider relies on:
   Kehl (the API does not name its units, so the magnitudes are checked: water
   level in mm, discharge in l/s), the 27-day hourly history,
 * the newest hours at the stations' own pace (the value and the 1-hour trend),
+* Vigicrues, the undocumented JSON service the provider falls back on when
+  Hub'Eau does not answer (series shape, ordering, magnitude),
 * piezometry v1: the real-time stations of an area, their details and the
   hourly series of one of them.
 
@@ -57,7 +59,14 @@ _REQUIRED_GROUNDWATER_KEYS = ("code_bss", "libelle_pe", "x", "y")
 # wide, but a switch to cm or m³/s lands far outside them.
 _KEHL_LEVEL_MM = (500, 9000)
 _KEHL_DISCHARGE_LS = (100_000, 6_000_000)
+# Vigicrues serves too.
+HISTORY_STATION = "A061005051"
+# Daily maxima of its water level, in mm (seen: 930-3300).
+_STRASBOURG_DAILY_LEVEL_MM = (300, 9000)
 MINIMUM_RECENT_ROWS = 4  # the 1-hour trend needs four points
+# Vigicrues' water level of the Rhine at Strasbourg after conversion to mm.
+_VIGICRUES_LEVEL_MM = (200, 12000)
+
 # Groundwater levels are metres above sea level in France.
 _GROUNDWATER_LEVEL_M = (-50.0, 4800.0)
 
@@ -212,6 +221,25 @@ def check_recent(label: str, rows: Any) -> list[str]:
     return []
 
 
+def check_vigicrues(label: str, rows: Any) -> list[str]:
+    """Return the problems with Vigicrues' rows (the fallback; as the client maps them)."""
+    problems = check_recent(label, rows)
+
+    if problems:
+        return problems
+
+    low, high = _VIGICRUES_LEVEL_MM
+    newest = rows[0]["resultat_obs"]
+
+    if not low <= newest <= high:
+        return [
+            f"{label}: value {newest} mm outside the plausible {low}-{high} "
+            "(did the unit change?)"
+        ]
+
+    return []
+
+
 def check_groundwater_stations(stations: Any) -> list[str]:
     """Return the problems with the details of groundwater stations."""
     if not isinstance(stations, list) or not stations:
@@ -337,6 +365,18 @@ async def _check_live() -> list[str]:
             )
         except HubeauError as err:
             problems.append(f"{REFERENCE_STATION}/H history request failed: {err}")
+
+        # --- the newest hours, the history and the fallback ---------------------
+        label = f"Vigicrues {HISTORY_STATION}/H"
+
+        try:
+            problems.extend(
+                check_vigicrues(
+                    label, await client.async_get_vigicrues_recent(HISTORY_STATION, "H")
+                )
+            )
+        except HubeauError as err:
+            problems.append(f"{label}: fallback service failed: {err}")
 
         # --- groundwater --------------------------------------------------------
         try:

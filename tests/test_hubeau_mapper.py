@@ -285,3 +285,46 @@ def _recent_rows(newest: str, step_minutes: int, count: int, start_mm: float, mm
         }
         for index in range(count)
     ]
+
+
+def test_recent_rows_give_the_value_the_quality_and_the_hourly_trend(monkeypatch) -> None:
+    """Test newest first: the first row is the value; 1000 mm/h are 100 cm/h."""
+    history = fixtures.history(fixtures.KEHL, "H")
+    newest = max(row["date_obs"] for row in history)
+    recent = _recent_rows(newest.replace("Z", "+00:00"), 10, 36, 2000.0, 1000.0)
+    recent = [{**row, "date_obs": row["date_obs"]} for row in recent]
+    # Newer than the last hourly point: shift by 30 minutes.
+    from datetime import datetime, timedelta
+
+    shifted = [
+        {
+            **row,
+            "date_obs": (
+                datetime.fromisoformat(row["date_obs"].replace("Z", "+00:00"))
+                + timedelta(minutes=30)
+            ).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }
+        for row in recent
+    ]
+
+    monkeypatch.setattr(
+        "custom_components.hydro_monitor.providers.series._now",
+        lambda: datetime.fromisoformat(shifted[0]["date_obs"].replace("Z", "+00:00")),
+    )
+
+    observation = observation_from_hubeau(WATER_LEVEL, history, shifted)
+
+    assert observation.value == shifted[0]["resultat_obs"] / 10
+    assert observation.quality_flag == "Non qualifiée"
+    assert observation.change_1h == pytest.approx(100.0, rel=1e-3)  # cm per hour
+
+
+def test_a_single_latest_row_still_works() -> None:
+    """Test the older call form (one row) is accepted."""
+    history = fixtures.history(fixtures.KEHL, "H")
+
+    observation = observation_from_hubeau(
+        WATER_LEVEL, history, fixtures.latest(fixtures.KEHL, "H")
+    )
+
+    assert observation.value is not None
