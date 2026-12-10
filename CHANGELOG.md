@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## v0.5.0 (2026-12-10)
+
+First stable release with **Hub'Eau (France) as a third data provider**, for river
+gauges and groundwater. It is `v0.5.0-beta1` and `v0.5.0-beta2` (see below for the
+details) with no further changes: the code ran on a real Home Assistant for ten days
+without an error from Hub'Eau, and the weekly contract check found no drift.
+
+---
+
 ## v0.5.0-beta2 (2026-11-30)
 
 Pre-release on top of `v0.5.0-beta1`. The Marketplace (and HACS) keep offering

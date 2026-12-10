@@ -33,7 +33,7 @@ Hydro Monitor is a custom Home Assistant integration for public hydrological dat
 > **Hydro Monitor currently covers Germany and France.** It has three data providers: NIWIS (Niedrigwasserinformationssystem of the Bundesanstalt für Gewässerkunde), which publishes monitoring stations in nearly all German federal states and on the federal waterways, PEGELONLINE of the federal waterways and shipping administration (WSV), which adds the water level and discharge gauges of the federal waterways, including Hamburg, and Hub'Eau, the open data platform of the French water information system, with river gauges and groundwater stations all over France. There are no stations in other countries yet apart from a few gauges on border waters, so if your Home Assistant is located elsewhere the integration will not be useful to you for now. Support for further providers is planned, and Hydro Monitor is under active development.
 
 > [!NOTE]
-> **Current status:** Beta (`v0.4.0`) – recommended for general use; feedback still welcome.
+> **Current status:** Beta (`v0.5.0`) – recommended for general use; feedback still welcome.
 
 ## Features
 
@@ -74,9 +74,7 @@ Hydro Monitor should become the central hydrological data integration for Home A
 
 ## Current status
 
-**Current release:** `v0.4.0`
-
-**Pre-release:** `v0.5.0-beta2` adds Hub'Eau (France) as a third data provider, for river gauges and groundwater, plus a 1-hour trend, the station history and a Vigicrues fallback (see below). In the Marketplace (or HACS), open Hydro Monitor and switch on **Pre-release** to install it.
+**Current release:** `v0.5.0`
 
 Hydro Monitor currently supports three public hydrological data services: NIWIS and PEGELONLINE, which cover Germany, and Hub'Eau, which covers France.
 
