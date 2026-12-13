@@ -1,0 +1,17 @@
+{
+  "captured_at": "2026-12-10T20:47:18.287095+00:00",
+  "groundwater_stale": 2,
+  "groundwater_stations": 232,
+  "sample_stations": {
+    "groundwater": 300012,
+    "surface": 200014
+  },
+  "surface_stations": 300,
+  "surface_units": {
+    "Q []": 2,
+    "Q [m³/s]": 266,
+    "W [cm]": 28,
+    "W [m ü.A]": 4
+  },
+  "surface_without_value": 2
+}

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from ..models import HydroMeasurementType
 from .base import ProviderDefinition, ProviderError
+from .ehyd.provider import EHYD_PROVIDER
 from .hubeau.provider import HUBEAU_PROVIDER
 from .niwis.provider import NIWIS_PROVIDER
 from .pegelonline.provider import PEGELONLINE_PROVIDER
@@ -20,6 +21,7 @@ PROVIDERS: dict[str, ProviderDefinition] = {
     NIWIS_PROVIDER.id: NIWIS_PROVIDER,
     PEGELONLINE_PROVIDER.id: PEGELONLINE_PROVIDER,
     HUBEAU_PROVIDER.id: HUBEAU_PROVIDER,
+    EHYD_PROVIDER.id: EHYD_PROVIDER,
 }
 
 

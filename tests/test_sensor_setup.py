@@ -184,3 +184,17 @@ async def test_hourly_trend_only_for_providers_that_publish_every_few_minutes() 
     assert "change_1h" in pegelonline
     assert "change_1h" in hubeau
     assert "change_1h" not in hubeau_groundwater  # hourly, updated daily
+
+
+@pytest.mark.asyncio
+async def test_ehyd_entries_get_only_what_collected_readings_allow() -> None:
+    """Test Austria: trends and extremes yes, no hourly trend and no Hub'Eau history."""
+    for measurement_type in (
+        HydroMeasurementType.DISCHARGE,
+        HydroMeasurementType.WATER_LEVEL,
+        HydroMeasurementType.GROUNDWATER_LEVEL,
+    ):
+        keys = await _created_observation_keys(_entry("ehyd", measurement_type))
+
+        assert {"value", "change_1d", "change_7d", "maximum_30d", "minimum_30d"} <= set(keys)
+        assert not set(keys) & {"change_1h", "percentile_rank", "history_class", "level_state"}

@@ -1,0 +1,50 @@
+{
+  "bbox": [
+    16.38585624,
+    48.08104455,
+    16.38585624,
+    48.08104455
+  ],
+  "crs": {
+    "properties": {
+      "name": "urn:ogc:def:crs:EPSG::4326"
+    },
+    "type": "name"
+  },
+  "features": [
+    {
+      "bbox": [
+        16.38585624,
+        48.08104455,
+        16.38585624,
+        48.08104455
+      ],
+      "geometry": {
+        "coordinates": [
+          16.38585624,
+          48.08104455
+        ],
+        "type": "Point"
+      },
+      "geometry_name": "geometry",
+      "id": "grundwasser_aktuell.300012",
+      "properties": {
+        "bundesland": "Niederösterreich",
+        "datumerrichtung": "1940-05-03T00:00:00+02:00",
+        "farbcode": "#FE9A2E",
+        "hzbnr": 300012,
+        "internet": "https://www.noe.gv.at/wasserstand/#/de/Messstellen/Details/300012/Grundwasserspiegel/Monat",
+        "messstelle": "Achau, Br",
+        "transp": false,
+        "wert": 171.16,
+        "zeitpunkt": "2026-12-09"
+      },
+      "type": "Feature"
+    }
+  ],
+  "numberMatched": 1,
+  "numberReturned": 1,
+  "timeStamp": "2026-12-10T20:47:10.952Z",
+  "totalFeatures": 1,
+  "type": "FeatureCollection"
+}

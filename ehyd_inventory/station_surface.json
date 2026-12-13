@@ -1,0 +1,51 @@
+{
+  "bbox": [
+    9.53483392,
+    47.27374318,
+    9.53483392,
+    47.27374318
+  ],
+  "crs": {
+    "properties": {
+      "name": "urn:ogc:def:crs:EPSG::4326"
+    },
+    "type": "name"
+  },
+  "features": [
+    {
+      "bbox": [
+        9.53483392,
+        47.27374318,
+        9.53483392,
+        47.27374318
+      ],
+      "geometry": {
+        "coordinates": [
+          9.53483392,
+          47.27374318
+        ],
+        "type": "Point"
+      },
+      "geometry_name": "geometry",
+      "id": "pegel_aktuell.200014",
+      "properties": {
+        "einheit": "m³/s",
+        "gesamtcode": 130,
+        "gewaesser": "Rhein",
+        "hydrodienst": "Vorarlberg",
+        "hzbnr": 200014,
+        "internet": "https://vowis.vorarlberg.at/stationsInfo/_Abfluss/ofwStation.aspx?hzbnr=200014&LW_Zeitabfluss=0&LW_Wasserstand=0&Abfluss=0&Webgrafik=Bangs&Status=yes",
+        "messstelle": "Bangs",
+        "parameter": "Q",
+        "wert": 82,
+        "zeitpunkt": "2026-12-10T20:35:00+01:00"
+      },
+      "type": "Feature"
+    }
+  ],
+  "numberMatched": 1,
+  "numberReturned": 1,
+  "timeStamp": "2026-12-10T20:47:10.906Z",
+  "totalFeatures": 1,
+  "type": "FeatureCollection"
+}
