@@ -4,10 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## v0.6.0-beta1 (2026-12-13)
 
-**eHYD (Austria) as a fourth data provider**, for gauges and groundwater. Existing
-NIWIS, PEGELONLINE and Hub'Eau entries are unchanged.
+Pre-release: adds eHYD (Austria) as a fourth data provider, for gauges and
+groundwater, and a French translation. Existing NIWIS, PEGELONLINE and Hub'Eau
+entries are unchanged. The Marketplace (and HACS) keep offering v0.5.0 as the stable
+version; switch on **Pre-release** on the Hydro Monitor page to try this one.
 
 ### Added
 

@@ -76,6 +76,8 @@ Hydro Monitor should become the central hydrological data integration for Home A
 
 **Current release:** `v0.5.0`
 
+**Pre-release:** `v0.6.0-beta1` adds eHYD (Austria) as a fourth data provider, for gauges and groundwater, and a French translation (see below). In the Marketplace (or HACS), open Hydro Monitor and switch on **Pre-release** to install it.
+
 Hydro Monitor currently supports four public hydrological data services: NIWIS and PEGELONLINE, which cover Germany, Hub'Eau, which covers France, and eHYD, which covers Austria.
 
 The architecture is provider-based and designed to support additional national and regional hydrological services without requiring changes to the Home Assistant integration itself.
