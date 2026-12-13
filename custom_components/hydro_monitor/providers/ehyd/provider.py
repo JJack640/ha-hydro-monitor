@@ -22,7 +22,8 @@ from .mapper import measurement_type_of, station_from_ehyd
 # What a series of collected readings allows: the value, its 1-day and 7-day
 # trend, the extremes of what has been collected, and the age of the measurement.
 # No 1-hour trend (a reading every half hour at best), no depth below ground
-# (the service has no ground level).
+# (the service has no ground level). The history starts with the days the website
+# publishes, so the trends and extremes are there from the first update.
 OBSERVATION_SENSOR_KEYS = frozenset(
     {
         "value",
@@ -72,12 +73,21 @@ def _create_fetcher(
     )
 
 
+# A groundwater station's statistics per calendar day place the level among the
+# years (where a station has measured long enough).
+OBSERVATION_SENSOR_KEYS_BY_TYPE = {
+    HydroMeasurementType.GROUNDWATER_LEVEL: OBSERVATION_SENSOR_KEYS
+    | {"percentile_rank", "history_class"},
+}
+
+
 EHYD_PROVIDER = ProviderDefinition(
     id=PROVIDER_EHYD,
     name="eHYD (Austria)",
     measurement_types=frozenset(COLLECTION_BY_TYPE),
     update_interval=UPDATE_INTERVAL,
     observation_sensor_keys=OBSERVATION_SENSOR_KEYS,
+    observation_sensor_keys_by_type=OBSERVATION_SENSOR_KEYS_BY_TYPE,
     create_catalog=EhydCatalog,
     get_station=_async_get_station,
     create_fetcher=_create_fetcher,

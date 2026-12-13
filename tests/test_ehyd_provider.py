@@ -59,9 +59,15 @@ def test_the_sensors_are_what_collected_readings_allow() -> None:
     # A reading every half hour at best: no hourly trend; no ground level.
     assert "change_1h" not in keys and "depth_below_ground" not in keys
     # Nothing that only NIWIS, PEGELONLINE or Hub'Eau can fill.
-    assert not keys & {"level_state", "percentile_rank", "history_class", "low_water_class"}
+    assert not keys & {"level_state", "low_water_class"}
+    # Only groundwater has statistics per calendar day: it is placed among the years.
     for measurement_type in EHYD_PROVIDER.measurement_types:
-        assert EHYD_PROVIDER.sensor_keys(measurement_type) == keys
+        expected = (
+            keys | {"percentile_rank", "history_class"}
+            if measurement_type is HydroMeasurementType.GROUNDWATER_LEVEL
+            else keys
+        )
+        assert EHYD_PROVIDER.sensor_keys(measurement_type) == expected
 
 
 def test_errors_are_provider_errors() -> None:

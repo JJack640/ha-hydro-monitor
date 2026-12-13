@@ -46,9 +46,11 @@ def _fetcher(client: MagicMock, mt=DISCHARGE, station_id="200014") -> EhydObserv
     return EhydObservationFetcher(client, _station(station_id, mt), mt)
 
 
-def _client(*rows) -> MagicMock:
+def _client(*rows, diagram=None) -> MagicMock:
+    """A client answering with the rows; `diagram` (default: the service has none)."""
     client = MagicMock()
     client.async_get_station = AsyncMock(side_effect=list(rows))
+    client.async_get_diagram = AsyncMock(return_value=diagram)
 
     return client
 

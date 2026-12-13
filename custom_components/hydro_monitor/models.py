@@ -310,6 +310,10 @@ class HydroObservation:
     reference: HydroReference | None = None
     reference_error: str | None = None
 
+    # The marks a service publishes for a gauge (low water, mean water, flood
+    # marks), by name, in the unit of the value. eHYD (Austria) only.
+    thresholds: dict[str, float] | None = None
+
     # PEGELONLINE's own classification of the current water level against
     # the mean low and mean high water of the gauge (MNW/MHW): "low",
     # "normal" or "high". `level_state_raw` keeps the service's value (it

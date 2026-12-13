@@ -197,4 +197,7 @@ async def test_ehyd_entries_get_only_what_collected_readings_allow() -> None:
         keys = await _created_observation_keys(_entry("ehyd", measurement_type))
 
         assert {"value", "change_1d", "change_7d", "maximum_30d", "minimum_30d"} <= set(keys)
-        assert not set(keys) & {"change_1h", "percentile_rank", "history_class", "level_state"}
+        assert not set(keys) & {"change_1h", "level_state"}
+        # The groundwater statistics per calendar day place the level among the years.
+        has_history = {"percentile_rank", "history_class"} <= set(keys)
+        assert has_history is (measurement_type is HydroMeasurementType.GROUNDWATER_LEVEL)

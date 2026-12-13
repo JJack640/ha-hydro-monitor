@@ -11,6 +11,7 @@ from yarl import URL
 from ..base import ProviderError
 from .const import (
     BASE_URL,
+    DIAGRAM_BASE_URL,
     REQUEST_RETRIES,
     REQUEST_TIMEOUT_SECONDS,
     RETRY_DELAY_SECONDS,
@@ -54,17 +55,14 @@ class EhydClient:
         self._session = session
         self._retry_delay = retry_delay
 
-    async def _get_features(
-        self, collection: str, params: dict[str, str | int]
-    ) -> list[dict[str, Any]]:
-        """GET the rows of a collection.
+    async def _get_json(self, url: URL, params: dict[str, str | int]) -> Any:
+        """GET a JSON document (None for an empty body).
 
         A request that times out, fails with a server error or comes back as
         something other than JSON (a web page) is tried again, waiting twice as
         long each time; a client error is not.
         """
         last_error: EhydError | None = None
-        url = URL(f"{BASE_URL}/collections/{collection}/items")
 
         for attempt in range(REQUEST_RETRIES + 1):
             if attempt:
@@ -73,7 +71,7 @@ class EhydClient:
             try:
                 async with self._session.get(
                     url,
-                    params={"f": "json", **params},
+                    params=params,
                     headers={
                         "Accept": "application/json",
                         "User-Agent": USER_AGENT,
@@ -81,7 +79,7 @@ class EhydClient:
                     timeout=REQUEST_TIMEOUT_SECONDS,
                 ) as response:
                     response.raise_for_status()
-                    data = await response.json(content_type=None)
+                    return await response.json(content_type=None)
             except ClientResponseError as err:
                 error = EhydConnectionError(
                     f"HTTP {err.status}: {err.message}", err.status
@@ -95,23 +93,49 @@ class EhydClient:
                     raise error from err
 
                 last_error = error
-                continue
             except (ClientError, TimeoutError) as err:
                 last_error = EhydConnectionError(str(err) or type(err).__name__)
-                continue
             except ValueError:
                 last_error = EhydResponseError(
                     "The service answered with a web page instead of data"
                 )
-                continue
-
-            if not isinstance(data, dict) or not isinstance(data.get("features"), list):
-                raise EhydResponseError("Response has no feature list")
-
-            return [item for item in data["features"] if isinstance(item, dict)]
 
         assert last_error is not None
         raise last_error
+
+    async def _get_features(
+        self, collection: str, params: dict[str, str | int]
+    ) -> list[dict[str, Any]]:
+        """GET the rows of a collection."""
+        data = await self._get_json(
+            URL(f"{BASE_URL}/collections/{collection}/items"), {"f": "json", **params}
+        )
+
+        if not isinstance(data, dict) or not isinstance(data.get("features"), list):
+            raise EhydResponseError("Response has no feature list")
+
+        return [item for item in data["features"] if isinstance(item, dict)]
+
+    async def async_get_diagram(self, kind: str, hzbnr: str) -> dict[str, Any] | None:
+        """Return a station's diagram data (see `DIAGRAM_*` in const), or None.
+
+        These are the website's own, undocumented endpoints: a history of 7 or 30
+        days and the station's statistics. An unknown station (or nothing to
+        show) answers with an empty body or `null` lists, which is None here.
+        Only digits are accepted for the station number.
+        """
+        if not hzbnr.isdigit():
+            raise EhydResponseError(f"Invalid station number: {hzbnr!r}")
+
+        data = await self._get_json(URL(f"{DIAGRAM_BASE_URL}/{kind}"), {"hzbnr": hzbnr})
+
+        if data is None:
+            return None
+
+        if not isinstance(data, dict):
+            raise EhydResponseError("Diagram answer is not an object")
+
+        return data
 
     async def async_get_stations(self, collection: str) -> list[dict[str, Any]]:
         """Return every row of a collection (the whole country, ~15 KB)."""

@@ -25,6 +25,7 @@ from . import HydroMonitorConfigEntry
 from .const import (
     DOMAIN,
     MEASUREMENT_STALE_AFTER,
+    PROVIDER_EHYD,
     PROVIDER_HUBEAU,
     PROVIDER_PEGELONLINE,
 )
@@ -395,7 +396,7 @@ SENSOR_DESCRIPTIONS = (
         icon="mdi:chart-bell-curve-cumulative",
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
-        providers=frozenset({PROVIDER_HUBEAU}),
+        providers=frozenset({PROVIDER_HUBEAU, PROVIDER_EHYD}),
         value_fn=_percentile_rank,
         unit_fn=lambda observation: PERCENTAGE,
     ),
@@ -406,7 +407,7 @@ SENSOR_DESCRIPTIONS = (
         icon="mdi:chart-histogram",
         device_class=SensorDeviceClass.ENUM,
         options=HISTORY_CLASS_OPTIONS,
-        providers=frozenset({PROVIDER_HUBEAU}),
+        providers=frozenset({PROVIDER_HUBEAU, PROVIDER_EHYD}),
         value_fn=_history_class,
         unit_fn=lambda observation: None,
     ),
@@ -1281,6 +1282,12 @@ class HydroObservationSensor(HydroBaseSensor):
             ),
             "quality_flag": observation.quality_flag,
             "sample_count": observation.sample_count,
+            # The marks a service publishes for the gauge (eHYD).
+            **(
+                {"thresholds": observation.thresholds}
+                if observation.thresholds
+                else {}
+            ),
             # Lets this entity be plotted on Home Assistant's map card,
             # which displays any entity carrying latitude/longitude
             # attributes (not just device_tracker/person).

@@ -8,6 +8,10 @@ Hydrographie Österreich"):
 * `station_surface.json`, `station_groundwater.json`: one station through the
   CQL2 filter the fetcher uses,
 * `station_unknown.json`: the answer for an id that does not exist,
+* `diagram_*.json(.gz)`: the website's own diagram endpoints (`services/Diagram/...`):
+  7 days of a gauge with its thresholds, 30 days of a groundwater station and its
+  calendar-day climatology (a long and a young station), and the empty answers
+  for an unknown station,
 * `summary.json`: counts and units the provider relies on.
 
 Run from the repository root:
@@ -30,6 +34,7 @@ from aiohttp import ClientSession, ClientTimeout
 
 from custom_components.hydro_monitor.providers.ehyd.const import (
     BASE_URL,
+    DIAGRAM_BASE_URL,
     COLLECTION_GROUNDWATER,
     COLLECTION_SURFACE,
 )
@@ -42,6 +47,13 @@ HEADERS = {
 # Bangs on the Rhine (Q, Vorarlberg) and Achau (groundwater, Lower Austria).
 SURFACE_SAMPLE = 200014
 GROUNDWATER_SAMPLE = 300012
+# Diagram samples: a discharge gauge (15-minute values), a stage gauge, a groundwater
+# station with a 30-year climatology (Lorüns) and a young one without statistics
+# (Achenkirch).
+DIAGRAM_SURFACE_Q = 200014
+DIAGRAM_SURFACE_W = 206763
+DIAGRAM_GROUNDWATER_LONG = 347179
+DIAGRAM_GROUNDWATER_YOUNG = 360669
 
 
 def _write(path: Path, data: Any, *, compress: bool = False) -> None:
@@ -74,6 +86,43 @@ async def _get(session: ClientSession, collection: str, **params: Any) -> Any:
     raise AssertionError("unreachable")
 
 
+async def _get_diagram(session: ClientSession, kind: str, hzbnr: int | str) -> Any:
+    """Return the text of a diagram answer parsed as JSON, or the raw text."""
+    async with session.get(
+        f"{DIAGRAM_BASE_URL}/{kind}",
+        params={"hzbnr": str(hzbnr)},
+        headers=HEADERS,
+        timeout=ClientTimeout(total=45),
+    ) as response:
+        text = await response.text()
+
+    try:
+        return json.loads(text) if text else None
+    except ValueError:
+        return {"not_json": text[:200]}
+
+
+async def _discover_diagrams(session: ClientSession, output_dir: Path) -> None:
+    for name, kind, hzbnr in (
+        ("diagram_pegel_q", "pegelBgis", DIAGRAM_SURFACE_Q),
+        ("diagram_pegel_w", "pegelBgis", DIAGRAM_SURFACE_W),
+        ("diagram_groundwater_30d", "grundwasserBgis", DIAGRAM_GROUNDWATER_LONG),
+        ("diagram_groundwater_unknown", "grundwasserBgis", 999999),
+        ("diagram_pegel_unknown", "pegelBgis", 999999999),
+    ):
+        _write(output_dir / f"{name}.json", await _get_diagram(session, kind, hzbnr))
+
+    for name, hzbnr in (
+        ("diagram_longterm_long", DIAGRAM_GROUNDWATER_LONG),
+        ("diagram_longterm_young", DIAGRAM_GROUNDWATER_YOUNG),
+    ):
+        _write(
+            output_dir / f"{name}.json.gz",
+            await _get_diagram(session, "grundwasserLongtermBgis", hzbnr),
+            compress=True,
+        )
+
+
 async def _discover(output_dir: Path) -> None:
     async with ClientSession() as session:
         surface = await _get(session, COLLECTION_SURFACE)
@@ -94,6 +143,8 @@ async def _discover(output_dir: Path) -> None:
                     **{"filter": f"hzbnr={hzbnr}", "filter-lang": "cql2-text"},
                 ),
             )
+
+        await _discover_diagrams(session, output_dir)
 
     rows = surface["features"]
     _write(
