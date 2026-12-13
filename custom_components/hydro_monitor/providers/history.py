@@ -76,6 +76,56 @@ class ObservationHistory:
 
         return True
 
+    def add_many(self, points: list[tuple[datetime, float]]) -> int:
+        """Remember many readings at once; return how many were new.
+
+        Like `add` for each point, but pruned and saved once: a month of
+        10-minute values is thousands of points.
+        """
+        added = 0
+
+        for timestamp, value in points:
+            if timestamp not in self._points:
+                self._points[timestamp] = value
+                added += 1
+
+        if added:
+            self._prune()
+
+            if self._store is not None:
+                self._store.async_delay_save(self._data_to_save, _SAVE_DELAY_SECONDS)
+
+        return added
+
+    def compact(self, fine_after: datetime, spacing: timedelta) -> int:
+        """Thin the points before `fine_after` to one per `spacing`; return how many went.
+
+        A provider with a point every 10 minutes keeps those for the last hours
+        (the 1-hour trend needs them) and one per half hour before, which is all
+        the daily means of the trends need and a fifth of the storage. Going from
+        the oldest, a point stays when it is at least `spacing` after the last one
+        that stayed, so thinning again changes nothing.
+        """
+        dropped = []
+        last_kept: datetime | None = None
+
+        for timestamp in sorted(self._points):
+            if timestamp >= fine_after:
+                break
+
+            if last_kept is not None and timestamp - last_kept < spacing:
+                dropped.append(timestamp)
+            else:
+                last_kept = timestamp
+
+        for timestamp in dropped:
+            del self._points[timestamp]
+
+        if dropped and self._store is not None:
+            self._store.async_delay_save(self._data_to_save, _SAVE_DELAY_SECONDS)
+
+        return len(dropped)
+
     def merge(
         self, points: list[tuple[datetime, float]], spacing: timedelta
     ) -> int:

@@ -181,3 +181,74 @@ async def test_a_merge_is_saved_and_pruned_like_a_reading() -> None:
     store.async_delay_save.reset_mock()
     assert history.merge([(T0, 2.0)], timedelta(hours=1)) == 0
     store.async_delay_save.assert_not_called()  # nothing new, nothing to write
+
+
+def test_add_many_adds_the_new_points_and_saves_once() -> None:
+    store = _store()
+    history = ObservationHistory(store, 31)
+    history.add(T0, 1.0)
+    store.async_delay_save.reset_mock()
+
+    added = history.add_many(
+        [(T0, 99.0), (T0 + timedelta(minutes=10), 2.0), (T0 + timedelta(minutes=20), 3.0)]
+    )
+
+    assert added == 2
+    assert history.points() == [
+        (T0, 1.0),
+        (T0 + timedelta(minutes=10), 2.0),
+        (T0 + timedelta(minutes=20), 3.0),
+    ]
+    store.async_delay_save.assert_called_once()
+
+
+def test_add_many_without_news_saves_nothing() -> None:
+    store = _store()
+    history = ObservationHistory(store, 31)
+    history.add_many([(T0, 1.0)])
+    store.async_delay_save.reset_mock()
+
+    assert history.add_many([(T0, 1.0)]) == 0
+    assert history.add_many([]) == 0
+    store.async_delay_save.assert_not_called()
+
+
+def test_add_many_prunes_what_fell_out_of_the_window() -> None:
+    history = ObservationHistory(None, 31)
+
+    history.add_many([(T0, 1.0), (T0 + timedelta(days=40), 2.0)])
+
+    assert history.points() == [(T0 + timedelta(days=40), 2.0)]
+
+
+def test_compact_thins_the_old_points_and_keeps_the_recent_ones() -> None:
+    history = ObservationHistory(None, 31)
+    points = [(T0 + timedelta(minutes=10 * i), float(i)) for i in range(36)]  # 6 hours
+    history.add_many(points)
+    fine_after = T0 + timedelta(hours=3)
+
+    dropped = history.compact(fine_after, timedelta(minutes=30))
+
+    kept = history.points()
+    before = [timestamp for timestamp, _ in kept if timestamp < fine_after]
+    assert dropped == 12  # of the 18 older points, every third stays
+    assert before == [T0 + timedelta(minutes=30 * i) for i in range(6)]
+    assert [p for p in kept if p[0] >= fine_after] == [p for p in points if p[0] >= fine_after]
+
+
+def test_compacting_again_changes_nothing() -> None:
+    store = _store()
+    history = ObservationHistory(store, 31)
+    history.add_many([(T0 + timedelta(minutes=10 * i), float(i)) for i in range(36)])
+    fine_after = T0 + timedelta(hours=3)
+    history.compact(fine_after, timedelta(minutes=30))
+    store.async_delay_save.reset_mock()
+    kept = history.points()
+
+    assert history.compact(fine_after, timedelta(minutes=30)) == 0
+    assert history.points() == kept
+    store.async_delay_save.assert_not_called()
+
+
+def test_compacting_an_empty_history_is_harmless() -> None:
+    assert ObservationHistory(None, 31).compact(T0, timedelta(minutes=30)) == 0
