@@ -1,0 +1,21 @@
+{
+  "captured_at": "2026-12-13T18:53:53.813667+00:00",
+  "locations": 2492,
+  "locations_per_quantity": {
+    "Q [m3/d]": 9,
+    "Q [m3/s]": 199,
+    "WATHTE [cm]": 706
+  },
+  "reference": [
+    "lobith.bovenrijn.tolkamer",
+    "lobith.bovenrijn.haven",
+    "maastricht.borgharen.maas.beneden",
+    "yerseke",
+    "erp.sluis5.boven",
+    "eemdijk",
+    "helmond.guldenaa",
+    "alblasserdam"
+  ],
+  "series_days": 3,
+  "silent_water_level": "alblasserdam"
+}

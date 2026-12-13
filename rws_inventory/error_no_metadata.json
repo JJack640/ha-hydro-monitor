@@ -1,0 +1,6 @@
+{
+  "body": {
+    "aquoPlusObservationMetadata": "Er moet minstens 1 AquoPlusObservationMetadata worden meegegeven onder: AquoPlusWaarnemingMetadataLijst."
+  },
+  "status": 400
+}

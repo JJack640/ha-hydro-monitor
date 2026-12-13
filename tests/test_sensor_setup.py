@@ -201,3 +201,23 @@ async def test_ehyd_entries_get_only_what_collected_readings_allow() -> None:
         # The groundwater statistics per calendar day place the level among the years.
         has_history = {"percentile_rank", "history_class"} <= set(keys)
         assert has_history is (measurement_type is HydroMeasurementType.GROUNDWATER_LEVEL)
+
+
+@pytest.mark.asyncio
+async def test_rws_entries_get_the_raw_series_sensors_including_the_hourly_trend() -> None:
+    """Test the Netherlands: every sensor a 10-minute series fills is created.
+
+    Regression: the 1-hour trend was missing because its description lists the
+    providers it is for.
+    """
+    from custom_components.hydro_monitor.providers.rws.provider import (
+        OBSERVATION_SENSOR_KEYS,
+    )
+
+    for measurement_type in (
+        HydroMeasurementType.WATER_LEVEL,
+        HydroMeasurementType.DISCHARGE,
+    ):
+        keys = await _created_observation_keys(_entry("rws", measurement_type))
+
+        assert set(keys) == OBSERVATION_SENSOR_KEYS

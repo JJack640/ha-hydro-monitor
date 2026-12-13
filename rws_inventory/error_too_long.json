@@ -1,0 +1,8 @@
+{
+  "body": {
+    "Foutmelding": "Het maximaal aantal waarnemingen (263088) is overschreden. Beperk uw request.",
+    "Succesvol": false,
+    "WaarnemingenLijst": []
+  },
+  "status": 400
+}

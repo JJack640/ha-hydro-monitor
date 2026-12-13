@@ -14,6 +14,7 @@ PROVIDER_NIWIS: Final = "niwis"
 PROVIDER_PEGELONLINE: Final = "pegelonline"
 PROVIDER_HUBEAU: Final = "hubeau"
 PROVIDER_EHYD: Final = "ehyd"
+PROVIDER_RWS: Final = "rws"
 
 DEFAULT_UPDATE_INTERVAL: Final = timedelta(hours=6)
 MEASUREMENT_STALE_AFTER: Final = timedelta(hours=12)

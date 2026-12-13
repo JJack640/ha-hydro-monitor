@@ -1,0 +1,6 @@
+{
+  "body": {
+    "locations[0]": "Locatie 'nonexistent.station' niet gevonden. Controleer of de locatiecode bestaat via OphalenCatalogus."
+  },
+  "status": 400
+}

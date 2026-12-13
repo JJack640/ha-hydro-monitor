@@ -359,7 +359,7 @@ SENSOR_DESCRIPTIONS = (
         unit_fn=trend_unit,
         # Only the providers that publish every few minutes (NIWIS has daily
         # values; Hub'Eau groundwater is left out by its per-type keys).
-        providers=frozenset({"pegelonline", "hubeau"}),
+        providers=frozenset({"pegelonline", "hubeau", "rws"}),
     ),
     HydroSensorEntityDescription(
         key="change_1d",

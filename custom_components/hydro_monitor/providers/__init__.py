@@ -8,6 +8,7 @@ from .ehyd.provider import EHYD_PROVIDER
 from .hubeau.provider import HUBEAU_PROVIDER
 from .niwis.provider import NIWIS_PROVIDER
 from .pegelonline.provider import PEGELONLINE_PROVIDER
+from .rws.provider import RWS_PROVIDER
 
 __all__ = [
     "PROVIDERS",
@@ -22,6 +23,7 @@ PROVIDERS: dict[str, ProviderDefinition] = {
     PEGELONLINE_PROVIDER.id: PEGELONLINE_PROVIDER,
     HUBEAU_PROVIDER.id: HUBEAU_PROVIDER,
     EHYD_PROVIDER.id: EHYD_PROVIDER,
+    RWS_PROVIDER.id: RWS_PROVIDER,
 }
 
 

@@ -23,6 +23,7 @@ from custom_components.hydro_monitor.providers.niwis.fetcher import (
 )
 from custom_components.hydro_monitor.providers.hubeau.provider import HUBEAU_PROVIDER
 from custom_components.hydro_monitor.providers.ehyd.provider import EHYD_PROVIDER
+from custom_components.hydro_monitor.providers.rws.provider import RWS_PROVIDER
 from custom_components.hydro_monitor.providers.niwis.provider import NIWIS_PROVIDER
 from custom_components.hydro_monitor.providers.pegelonline.provider import (
     PEGELONLINE_PROVIDER,
@@ -35,7 +36,8 @@ def test_providers_are_registered() -> None:
     assert get_provider("pegelonline") is PEGELONLINE_PROVIDER
     assert get_provider("hubeau") is HUBEAU_PROVIDER
     assert get_provider("ehyd") is EHYD_PROVIDER
-    assert set(PROVIDERS) == {"niwis", "pegelonline", "hubeau", "ehyd"}
+    assert get_provider("rws") is RWS_PROVIDER
+    assert set(PROVIDERS) == {"niwis", "pegelonline", "hubeau", "ehyd", "rws"}
 
 
 def test_provider_id_is_the_stable_stored_value() -> None:
@@ -54,11 +56,23 @@ def test_unknown_provider_raises_key_error() -> None:
     [
         (
             HydroMeasurementType.DISCHARGE,
-            [NIWIS_PROVIDER, PEGELONLINE_PROVIDER, HUBEAU_PROVIDER, EHYD_PROVIDER],
+            [
+                NIWIS_PROVIDER,
+                PEGELONLINE_PROVIDER,
+                HUBEAU_PROVIDER,
+                EHYD_PROVIDER,
+                RWS_PROVIDER,
+            ],
         ),
         (
             HydroMeasurementType.WATER_LEVEL,
-            [NIWIS_PROVIDER, PEGELONLINE_PROVIDER, HUBEAU_PROVIDER, EHYD_PROVIDER],
+            [
+                NIWIS_PROVIDER,
+                PEGELONLINE_PROVIDER,
+                HUBEAU_PROVIDER,
+                EHYD_PROVIDER,
+                RWS_PROVIDER,
+            ],
         ),
         (
             HydroMeasurementType.GROUNDWATER_LEVEL,
@@ -73,8 +87,8 @@ def test_providers_for_each_measurement_type(
 ) -> None:
     """Test which providers are asked for which measurement type.
 
-    NIWIS serves all four; PEGELONLINE the two surface-water ones; Hub'Eau and
-    eHYD those and groundwater.
+    NIWIS serves all four; PEGELONLINE and Rijkswaterstaat the two
+    surface-water ones; Hub'Eau and eHYD those and groundwater.
     """
     assert providers_for(measurement_type) == expected
 
