@@ -140,10 +140,11 @@ providers/
 ├── base.py            ProviderError, ProviderDefinition, StationCatalog,
 │                      SearchableStationCatalog, ObservationFetcher
 ├── series.py          trends (incl. the 1-hour trend) and 30-day extremes of a
-│                      raw measurement series (shared by PEGELONLINE and Hub'Eau)
+│                      raw measurement series (shared by PEGELONLINE, Hub'Eau and Rijkswaterstaat)
 ├── reference.py       a station's own history: percentile table, rank, class
 ├── history.py         a station's own collected readings (providers that publish
-│                      only the latest value: eHYD)
+│                      only the latest value: eHYD; Rijkswaterstaat keeps its
+│                      10-minute series here too)
 └── niwis/
     ├── api.py         HTTP client and NiwisError (a ProviderError)
     ├── catalog.py     station catalog (cached, sorted by distance)
@@ -153,7 +154,8 @@ providers/
     └── provider.py    NIWIS_PROVIDER, the definition handed to the registry
 ├── pegelonline/       same layout; see docs/pegelonline_reference.md
 ├── hubeau/            same layout; see docs/hubeau_reference.md
-└── ehyd/              same layout; see docs/ehyd_reference.md
+├── ehyd/              same layout; see docs/ehyd_reference.md
+└── rws/               same layout; see docs/rws_reference.md
 ```
 
 Possible future providers:
@@ -164,7 +166,6 @@ providers/
 ├── pegelonline/
 ├── hydas/             when a state serves the HyDAS API
 ├── bafu/
-├── rijkswaterstaat/
 └── ...
 ```
 
