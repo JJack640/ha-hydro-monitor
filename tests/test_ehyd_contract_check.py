@@ -191,8 +191,86 @@ async def test_the_live_check_collects_failures_instead_of_raising(monkeypatch) 
         async def async_get_filtered(self, _collection, _hzbnr):
             raise EhydConnectionError("down")
 
+        async def async_get_diagram(self, _kind, _hzbnr):
+            raise EhydConnectionError("down")
+
     monkeypatch.setattr(check, "EhydClient", _Client)
 
     problems = await check._check_live()
 
-    assert len(problems) == 4 and all("request failed" in p for p in problems)
+    # Two collections, two filters, three diagrams.
+    assert len(problems) == 7 and all("request failed" in p for p in problems)
+
+
+# --- the diagram endpoints ------------------------------------------------------------
+
+
+def test_the_real_diagram_captures_pass() -> None:
+    now = fixtures.DIAGRAM_CAPTURED_AT
+
+    assert check.check_surface_diagram(fixtures.diagram("diagram_pegel_q"), now=now) == []
+    assert (
+        check.check_groundwater_diagram(fixtures.diagram("diagram_groundwater_30d"), now=now)
+        == []
+    )
+    assert check.check_longterm(fixtures.diagram("diagram_longterm_long")) == []
+
+
+def test_no_answer_for_the_reference_station_is_reported() -> None:
+    assert check.check_surface_diagram(None) != []
+    assert check.check_groundwater_diagram({"points_in_time": None, "values": None}) != []
+    assert check.check_longterm(None) != []
+
+
+def test_a_gauge_diagram_that_changed_is_reported() -> None:
+    now = fixtures.DIAGRAM_CAPTURED_AT
+    data = copy.deepcopy(fixtures.diagram("diagram_pegel_q"))
+    data["einheit"] = "l/s"
+    data["niedrigwasser"] = "n/a"
+    data["hochwasser3"] = "9999"
+
+    problems = check.check_surface_diagram(data, now=now)
+
+    assert any("unit" in p for p in problems)
+    assert any("niedrigwasser" in p for p in problems)
+    assert any("no mark" in p for p in problems)
+
+
+def test_a_stalled_or_renamed_gauge_diagram_is_reported() -> None:
+    data = copy.deepcopy(fixtures.diagram("diagram_pegel_q"))
+    later = fixtures.DIAGRAM_CAPTURED_AT.replace(day=20)
+
+    assert any("newest point" in p for p in check.check_surface_diagram(data, now=later))
+
+    del data["categories"]
+    assert any("missing key" in p for p in check.check_surface_diagram(data))
+
+
+def test_a_groundwater_diagram_that_changed_is_reported() -> None:
+    data = copy.deepcopy(fixtures.diagram("diagram_groundwater_30d"))
+    data["values"] = [str(float(v) * 100) if v else v for v in data["values"]]
+
+    assert any(
+        "plausible" in p
+        for p in check.check_groundwater_diagram(data, now=fixtures.DIAGRAM_CAPTURED_AT)
+    )
+    assert check.check_groundwater_diagram(
+        {"points_in_time": ["2026-12-01"], "values": ["500"]}
+    ) != []
+
+
+def test_statistics_that_changed_are_reported() -> None:
+    data = copy.deepcopy(fixtures.diagram("diagram_longterm_long"))
+    data["p5_data"][10] = data["max_data"][10] + 1
+    assert any("not in order" in p for p in check.check_longterm(data))
+
+    data = copy.deepcopy(fixtures.diagram("diagram_longterm_long"))
+    data["mit_data"][3] = None
+    assert any("gaps" in p for p in check.check_longterm(data))
+
+    data = copy.deepcopy(fixtures.diagram("diagram_longterm_long"))
+    data["points_in_time_historisch"] = data["points_in_time_historisch"][:300]
+    assert any("365 calendar days" in p for p in check.check_longterm(data))
+
+    del data["p95_data"]
+    assert any("missing key" in p for p in check.check_longterm(data))
