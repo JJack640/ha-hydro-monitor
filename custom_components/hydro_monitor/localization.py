@@ -16,11 +16,12 @@ from homeassistant.core import HomeAssistant
 
 from .models import HydroMeasurementType
 
-SUPPORTED_LANGUAGES: Final = ("en", "de")
+SUPPORTED_LANGUAGES: Final = ("en", "de", "fr")
 
 DEVICE_MODEL_LABEL: Final = {
     "en": "Hydrological monitoring station",
     "de": "Hydrologische Messstelle",
+    "fr": "Station de mesure hydrologique",
 }
 
 MEASUREMENT_TYPE_NAMES: Final = {
@@ -36,15 +37,22 @@ MEASUREMENT_TYPE_NAMES: Final = {
         HydroMeasurementType.GROUNDWATER_LEVEL: "Grundwasserstand",
         HydroMeasurementType.SPRING_DISCHARGE: "Quellschüttung",
     },
+    "fr": {
+        HydroMeasurementType.DISCHARGE: "Débit",
+        HydroMeasurementType.WATER_LEVEL: "Hauteur d'eau",
+        HydroMeasurementType.GROUNDWATER_LEVEL: "Niveau de la nappe",
+        HydroMeasurementType.SPRING_DISCHARGE: "Débit de source",
+    },
 }
 
 
 def resolve_language(hass: HomeAssistant | None) -> str:
-    """Return "de" if Home Assistant is configured for German, else "en".
+    """Return "de" or "fr" if Home Assistant is configured for it, else "en".
 
-    Falls back to "en" for any other configured language, a missing/region-
-    qualified language code (e.g. "de-DE" -> "de"), and defensively for test
-    doubles or callers without a real HomeAssistant instance.
+    A region-qualified language code is reduced to its base ("de-DE" -> "de").
+    Falls back to "en" for any other configured language, a missing code, and
+    defensively for test doubles or callers without a real HomeAssistant
+    instance.
     """
     language = getattr(getattr(hass, "config", None), "language", None)
     language = (language or "en").split("-")[0].lower()

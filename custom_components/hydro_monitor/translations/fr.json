@@ -1,0 +1,303 @@
+{
+  "title": "Hydro Monitor",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Choisir le type de mesure",
+        "description": "Quelle information souhaitez-vous suivre ?",
+        "data": {
+          "measurement_type": "Type de mesure"
+        }
+      },
+      "station": {
+        "title": "Choisir une station proche",
+        "description": "Les stations les plus proches pour {measurement_type} sont triées par distance par rapport à votre position dans Home Assistant. La configuration initiale peut prendre un moment.",
+        "data": {
+          "station_id": "Station"
+        }
+      },
+      "search": {
+        "title": "Rechercher une station",
+        "description": "Recherchez par nom parmi toutes les stations de mesure pour {measurement_type}. Les résultats sont triés par distance par rapport à votre position dans Home Assistant.",
+        "data": {
+          "query": "Recherche"
+        }
+      }
+    },
+    "error": {
+      "empty_search_query": "Saisissez un terme de recherche.",
+      "no_search_results": "Aucune station ne correspond à votre recherche. Essayez un autre nom."
+    },
+    "abort": {
+      "already_configured": "Cette station et ce type de mesure sont déjà configurés.",
+      "cannot_connect": "Impossible de se connecter aux fournisseurs de données.",
+      "no_stations_found": "Aucune station de mesure correspondante n'a été trouvée."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "discharge": {
+        "name": "Débit"
+      },
+      "water_level": {
+        "name": "Hauteur d'eau"
+      },
+      "groundwater_level": {
+        "name": "Niveau de la nappe"
+      },
+      "spring_discharge": {
+        "name": "Débit de source"
+      },
+      "trend_1_hour": {
+        "name": "Tendance sur 1 heure"
+      },
+      "trend_1_day": {
+        "name": "Tendance sur 1 jour"
+      },
+      "trend_7_days": {
+        "name": "Tendance sur 7 jours"
+      },
+      "water_level_trend": {
+        "name": "Tendance du niveau",
+        "state": {
+          "strong_rising": "Forte hausse",
+          "rising": "Hausse",
+          "stable": "Stable",
+          "falling": "Baisse",
+          "strong_falling": "Forte baisse"
+        }
+      },
+      "percentile_rank": {
+        "name": "Percentile dans l'historique de la station"
+      },
+      "history_class": {
+        "name": "Classe dans l'historique de la station",
+        "state": {
+          "very_low": "Très bas",
+          "low": "Bas",
+          "normal": "Normal",
+          "elevated": "Assez haut",
+          "high": "Haut",
+          "very_high": "Très haut",
+          "extreme": "Extrême"
+        }
+      },
+      "level_state": {
+        "name": "Hauteur d'eau par rapport aux moyennes basses/hautes",
+        "state": {
+          "low": "Basse",
+          "normal": "Normale",
+          "high": "Haute"
+        }
+      },
+      "high_30_days": {
+        "name": "Maximum sur 30 jours"
+      },
+      "low_30_days": {
+        "name": "Minimum sur 30 jours"
+      },
+      "low_water_class": {
+        "name": "Classe d'étiage",
+        "state": {
+          "extremely_low": "Extrêmement bas",
+          "very_low": "Très bas",
+          "low": "Bas",
+          "no_low_water": "Pas d'étiage"
+        }
+      },
+      "official_development_7d": {
+        "name": "Évolution officielle sur 7 jours"
+      },
+      "boundary_static_extremely_low": {
+        "name": "Seuil statique : extrêmement bas"
+      },
+      "boundary_static_very_low": {
+        "name": "Seuil statique : très bas"
+      },
+      "boundary_static_low": {
+        "name": "Seuil statique : bas"
+      },
+      "boundary_dynamic_extremely_low": {
+        "name": "Seuil dynamique : extrêmement bas"
+      },
+      "boundary_dynamic_very_low": {
+        "name": "Seuil dynamique : très bas"
+      },
+      "boundary_dynamic_low": {
+        "name": "Seuil dynamique : bas"
+      },
+      "decile_p0": {
+        "name": "Limite de décile : minimum (P0)"
+      },
+      "decile_p10": {
+        "name": "Limite de décile : P10"
+      },
+      "decile_p20": {
+        "name": "Limite de décile : P20"
+      },
+      "decile_p30": {
+        "name": "Limite de décile : P30"
+      },
+      "decile_p40": {
+        "name": "Limite de décile : P40"
+      },
+      "decile_p50": {
+        "name": "Limite de décile : médiane (P50)"
+      },
+      "decile_p60": {
+        "name": "Limite de décile : P60"
+      },
+      "decile_p70": {
+        "name": "Limite de décile : P70"
+      },
+      "decile_p80": {
+        "name": "Limite de décile : P80"
+      },
+      "decile_p90": {
+        "name": "Limite de décile : P90"
+      },
+      "decile_p100": {
+        "name": "Limite de décile : maximum (P100)"
+      },
+      "mq": {
+        "name": "Débit moyen (MQ)"
+      },
+      "mnq": {
+        "name": "Débit moyen d'étiage (MNQ)"
+      },
+      "nm7q": {
+        "name": "Plus faible débit moyen sur 7 jours (NM7Q)"
+      },
+      "nm30q": {
+        "name": "Plus faible débit moyen sur 30 jours (NM30Q)"
+      },
+      "mw": {
+        "name": "Hauteur d'eau moyenne (MW)"
+      },
+      "mnw": {
+        "name": "Hauteur d'eau moyenne basse (MNW)"
+      },
+      "percent_of_mq": {
+        "name": "% du débit moyen (MQ)"
+      },
+      "percent_of_mnq": {
+        "name": "% du débit moyen d'étiage (MNQ)"
+      },
+      "percent_of_mw": {
+        "name": "% de la hauteur d'eau moyenne (MW)"
+      },
+      "percent_of_mnw": {
+        "name": "% de la hauteur d'eau moyenne basse (MNW)"
+      },
+      "nq": {
+        "name": "Débit minimal (NQ, période de référence)"
+      },
+      "median_q": {
+        "name": "Débit médian (période de référence)"
+      },
+      "nw": {
+        "name": "Hauteur d'eau minimale (NW, période de référence)"
+      },
+      "median_w": {
+        "name": "Hauteur d'eau médiane (période de référence)"
+      },
+      "min_q_calendar_day": {
+        "name": "Minimum historique du jour (Min Q)"
+      },
+      "median_q_calendar_day": {
+        "name": "Médiane historique du jour (Médiane Q)"
+      },
+      "max_q_calendar_day": {
+        "name": "Maximum historique du jour (Max Q)"
+      },
+      "median_w_calendar_day": {
+        "name": "Hauteur d'eau médiane historique du jour (Médiane W)"
+      },
+      "sum_d": {
+        "name": "Jours d'étiage (30 derniers jours)"
+      },
+      "sum_v": {
+        "name": "Volume cumulé du déficit de débit (30 derniers jours)"
+      },
+      "below_glw": {
+        "name": "Sous le GlW (niveau de navigation)"
+      },
+      "days_below_glw": {
+        "name": "Jours sous GlW/RWN/BWu"
+      },
+      "depth_below_ground": {
+        "name": "Profondeur sous la surface du sol"
+      },
+      "last_measurement": {
+        "name": "Dernière mesure"
+      },
+      "measurement_age": {
+        "name": "Âge de la mesure"
+      },
+      "station_type": {
+        "name": "Type de station"
+      },
+      "operator": {
+        "name": "Exploitant"
+      },
+      "institution": {
+        "name": "Organisme"
+      },
+      "license": {
+        "name": "Licence"
+      },
+      "waterbody": {
+        "name": "Cours d'eau"
+      },
+      "catchment_area": {
+        "name": "Bassin versant"
+      },
+      "ground_elevation": {
+        "name": "Altitude du sol"
+      },
+      "hydrogeological_region": {
+        "name": "Région hydrogéologique"
+      },
+      "locality": {
+        "name": "Localité"
+      },
+      "waterbody_code": {
+        "name": "Code du cours d'eau (GKZ)"
+      },
+      "waterbody_position": {
+        "name": "Point kilométrique"
+      },
+      "gauge_zero_elevation": {
+        "name": "Altitude du zéro de l'échelle"
+      },
+      "elevation_system": {
+        "name": "Système d'altitude"
+      },
+      "hydrogeological_region_code": {
+        "name": "Code de la région hydrogéologique"
+      },
+      "historical_low_discharge": {
+        "name": "Débit minimal historique (NQ)"
+      },
+      "historical_low_discharge_date": {
+        "name": "Date du débit minimal historique (NQ)"
+      },
+      "historical_low_water_level": {
+        "name": "Hauteur d'eau minimale historique (NW)"
+      },
+      "historical_low_water_level_date": {
+        "name": "Date de la hauteur d'eau minimale historique (NW)"
+      }
+    }
+  },
+  "selector": {
+    "measurement_type": {
+      "options": {
+        "discharge": "Débit",
+        "water_level": "Hauteur d'eau",
+        "groundwater_level": "Niveau de la nappe",
+        "spring_discharge": "Débit de source"
+      }
+    }
+  }
+}

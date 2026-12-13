@@ -577,7 +577,9 @@ def test_device_model_includes_measurement_type(
         ("de", "Hydrologische Messstelle (Abfluss)"),
         ("de-DE", "Hydrologische Messstelle (Abfluss)"),
         ("en", "Hydrological monitoring station (Discharge)"),
-        ("fr", "Hydrological monitoring station (Discharge)"),
+        ("fr", "Station de mesure hydrologique (Débit)"),
+        ("fr-FR", "Station de mesure hydrologique (Débit)"),
+        ("es", "Hydrological monitoring station (Discharge)"),  # not translated
     ],
 )
 def test_device_model_localizes_to_configured_language(
@@ -667,7 +669,8 @@ def test_device_name_includes_measurement_type(
         ("de", "NBS-H/W KB 11/1 – Abfluss"),
         ("de-DE", "NBS-H/W KB 11/1 – Abfluss"),
         ("en", "NBS-H/W KB 11/1 – Discharge"),
-        ("fr", "NBS-H/W KB 11/1 – Discharge"),
+        ("fr", "NBS-H/W KB 11/1 – Débit"),
+        ("es", "NBS-H/W KB 11/1 – Discharge"),  # not translated
     ],
 )
 def test_device_name_localizes_to_configured_language(
@@ -968,7 +971,7 @@ def test_level_state_sensor_shows_a_fetch_error() -> None:
     assert _level_state_sensor(observation).extra_state_attributes["error"] == "flaky"
 
 
-@pytest.mark.parametrize("language", ["en", "de"])
+@pytest.mark.parametrize("language", ["en", "de", "fr"])
 def test_level_state_is_translated(language: str) -> None:
     """Test the sensor name and every state exist in both languages."""
     import json
@@ -986,7 +989,7 @@ def test_level_state_is_translated(language: str) -> None:
     assert all(entry["state"].values())
 
 
-@pytest.mark.parametrize("language", ["en", "de"])
+@pytest.mark.parametrize("language", ["en", "de", "fr"])
 def test_level_state_has_a_glossary_entry(language: str) -> None:
     """Test the explanation exists in both languages."""
     assert sensor_description("level_state", language)
@@ -1111,7 +1114,7 @@ def test_the_new_sensors_are_translated_in_both_languages() -> None:
 
     folder = Path(__file__).resolve().parent.parent / "custom_components" / "hydro_monitor" / "translations"
 
-    for language in ("en", "de"):
+    for language in ("en", "de", "fr"):
         sensors = json.loads((folder / f"{language}.json").read_text("utf-8"))["entity"]["sensor"]
 
         assert sensors["trend_1_hour"]["name"]
@@ -1122,5 +1125,5 @@ def test_the_new_sensors_are_translated_in_both_languages() -> None:
 
 def test_the_glossary_explains_the_new_sensors_in_both_languages() -> None:
     for key in ("percentile_rank", "history_class"):
-        for language in ("en", "de"):
+        for language in ("en", "de", "fr"):
             assert len(sensor_description(key, language)) > 100
