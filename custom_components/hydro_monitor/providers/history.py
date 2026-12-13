@@ -6,13 +6,16 @@ provider keeps what it has seen: every new reading is added here and the whole
 series is handed to `series.observation_from_series`. The points are kept in
 Home Assistant's storage, so a restart does not start over.
 
-The history is only as long as the entry has been running: the 1-day trend needs
-about two days of readings, the 7-day trend about eight, and the 30-day extremes
-grow to 30 days. A gap (Home Assistant switched off) stays a gap.
+Without more, the history is only as long as the entry has been running: the 1-day
+trend needs about two days of readings, the 7-day trend about eight, and the 30-day
+extremes grow to 30 days; a gap (Home Assistant switched off) stays a gap. A provider
+whose service shows a few earlier days (eHYD's website) merges them in at the start
+with `merge`, so the trends are there at once.
 """
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -72,6 +75,41 @@ class ObservationHistory:
             self._store.async_delay_save(self._data_to_save, _SAVE_DELAY_SECONDS)
 
         return True
+
+    def merge(
+        self, points: list[tuple[datetime, float]], spacing: timedelta
+    ) -> int:
+        """Add earlier readings (a service's own short history); return how many.
+
+        Used to fill the history at once instead of waiting for readings to
+        accumulate. A point is taken only when none is within `spacing` of it,
+        counting the ones taken before it: that thins a dense series to the pace
+        of the live readings and does not double what is already known, so the
+        daily means the trends are built on keep an even weight.
+        """
+        known = sorted(self._points)
+        added = 0
+
+        for timestamp, value in sorted(points):
+            index = bisect_left(known, timestamp)
+            near = (
+                index > 0 and timestamp - known[index - 1] < spacing
+            ) or (index < len(known) and known[index] - timestamp < spacing)
+
+            if near or timestamp in self._points:
+                continue
+
+            known.insert(index, timestamp)
+            self._points[timestamp] = value
+            added += 1
+
+        if added:
+            self._prune()
+
+            if self._store is not None:
+                self._store.async_delay_save(self._data_to_save, _SAVE_DELAY_SECONDS)
+
+        return added
 
     def points(self) -> list[tuple[datetime, float]]:
         """Return the points, oldest first."""

@@ -135,3 +135,49 @@ async def test_without_a_store_it_lives_in_memory() -> None:
     history.add(T0, 1.0)
 
     assert history.points() == [(T0, 1.0)]
+
+
+def test_a_merge_thins_to_the_pace_of_the_live_readings() -> None:
+    history = ObservationHistory(None, 31)
+    start = datetime(2026, 12, 1, tzinfo=UTC)
+    points = [(start + timedelta(minutes=5 * i), float(i)) for i in range(72)]  # 6 hours
+
+    added = history.merge(points, timedelta(minutes=30))
+
+    assert added == 12  # one per half hour
+    assert [stamp for stamp, _ in history.points()] == [
+        start + timedelta(minutes=30 * i) for i in range(12)
+    ]
+
+
+def test_a_merge_does_not_double_what_is_known_and_fills_gaps() -> None:
+    history = ObservationHistory(None, 31)
+    live = datetime(2026, 12, 1, 12, 10, tzinfo=UTC)
+    history.add(live, 1.0)
+    points = [
+        (live - timedelta(minutes=10), 0.0),  # within 30 minutes of a live reading
+        (live + timedelta(minutes=20), 2.0),  # too
+        (live + timedelta(hours=2), 3.0),  # a gap: taken
+    ]
+
+    assert history.merge(points, timedelta(minutes=30)) == 1
+    assert [value for _, value in history.points()] == [1.0, 3.0]
+    assert history.merge(points, timedelta(minutes=30)) == 0  # again: nothing new
+
+
+@pytest.mark.asyncio
+async def test_a_merge_is_saved_and_pruned_like_a_reading() -> None:
+    store = _store()
+    history = ObservationHistory(store, 31)
+    await history.async_load()
+    old = T0 - timedelta(days=40)
+
+    assert history.merge([(old, 1.0), (T0, 2.0)], timedelta(hours=1)) == 2
+
+    assert history.points() == [(T0, 2.0)]  # 40 days older than the newest: dropped
+    store.async_delay_save.assert_called_once()
+    assert store.async_delay_save.call_args.args[0]() == {"points": [[T0.timestamp(), 2.0]]}
+
+    store.async_delay_save.reset_mock()
+    assert history.merge([(T0, 2.0)], timedelta(hours=1)) == 0
+    store.async_delay_save.assert_not_called()  # nothing new, nothing to write
