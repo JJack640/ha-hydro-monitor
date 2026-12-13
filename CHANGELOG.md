@@ -4,6 +4,34 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## v0.6.0-beta2 (unreleased)
+
+Pre-release: eHYD (Austria) gets its history, its marks and a groundwater class from
+the eHYD website's own data. Entries added with beta1 keep working and pick all of it up
+on the next update.
+
+### Added
+
+- eHYD: **trends at once.** A new entry used to collect readings for days before its
+  1-day (about two days) and 7-day trend (about eight days) appeared. It now starts with
+  the last 7 days of a gauge or the last 30 days of a groundwater station that the eHYD
+  website publishes (thinned to the pace of the live readings, merged into the entry's
+  history, asked once a day, which also fills a gap while Home Assistant was off).
+- eHYD **groundwater class**: `percentile_rank` and `history_class` place a station's level
+  among the years, from the website's statistics of the same calendar day (minimum, 5th
+  percentile, mean, 95th percentile, maximum). Stations with fewer than three years or
+  without published statistics (a young station, e.g. Achenkirch) have none and say why
+  in `reference_error`. The middle of the table is the mean, not the median.
+- eHYD gauges list the **marks** the service publishes (low water, mean water, elevated
+  mean water, flood 1 to 3) in the attribute `thresholds` of the value sensor.
+- README and `docs/ehyd_reference.md` say that the readings are unverified raw data.
+
+### Notes
+
+- The diagram endpoints are undocumented website data. The contract check
+  (`python -m tools.ehyd_contract_check`) watches them, and a failure never fails an
+  update: the entry carries on with the readings it collected.
+
 ## v0.6.0-beta1 (2026-12-13)
 
 Pre-release: adds eHYD (Austria) as a fourth data provider, for gauges and

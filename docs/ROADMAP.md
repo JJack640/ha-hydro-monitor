@@ -269,9 +269,12 @@ that require attribution (see below) must be shown to the user.
 1. HyDAS of the states, as soon as one goes live (nothing to build before).
 2. ~~France (Hub'Eau)~~: built (v0.5.0).
 3. ~~Austria (federal OGC API)~~: built (see `docs/ehyd_reference.md`): discharge, water
-   level and groundwater; the service only has current values, so the provider collects its
-   own history. Open: a groundwater class from the undocumented `farbcode`, the state
-   portals (15-minute data, histories, springs), eHYD's archive downloads.
+   level and groundwater; the OGC service only has current values, so the provider collects
+   its own history, which starts with the 7 or 30 days of the website's diagram endpoints
+   (undocumented) that also give the gauge marks and a groundwater class (statistics per
+   calendar day). Open: the `farbcode` stays unexplained and unused, the state portals
+   (15-minute data, histories, springs), eHYD's archive downloads, a binary flood sensor
+   from the marks.
 4. UK (Environment Agency), then Switzerland (LINDAS).
 
 Before building any of them: decide the scope question (Germany only or not),
