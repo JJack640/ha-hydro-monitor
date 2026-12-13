@@ -4,6 +4,30 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## v0.7.0-beta1 (2026-12-13)
+
+Pre-release: adds Rijkswaterstaat (the Netherlands) as a fifth data provider. Existing
+NIWIS, PEGELONLINE, Hub'Eau and eHYD entries are unchanged. The Marketplace (and HACS)
+keep offering v0.5.0 as the stable version; switch on **Pre-release** on the Hydro Monitor
+page to try this one.
+
+### Added
+
+- **Rijkswaterstaat (Netherlands)** as the fifth data provider (id `rws`): the water level
+  (cm against NAP, MSL or TAW) and the discharge of about 310 and 110 locations of the big
+  rivers, canals, lakes, the coast and the estuaries, from the public-domain
+  WaterWebservices. A new entry starts with the last 31 days of the service's 10-minute
+  series, so the 1-hour, 1-day and 7-day trends and the 30-day extremes are there at once.
+  Setup asks the service for the one location, never for its catalogue.
+- Tidal gauges are recognised from their last 24 hours: they keep the value and the 30-day
+  extremes, have no trends (they would only tell the phase of the tide), and the value
+  sensor shows `quality_flag: tidal`.
+- A level that a location publishes against two datums (Maastricht: NAP and TAW, 233 cm
+  apart) uses NAP first and keeps the datum it started with, so a history never mixes two.
+- `tools/rws_discovery.py`, `tools/rws_contract_check.py` and `docs/rws_reference.md`.
+- Observation history: `add_many` and `compact` (a point every 10 minutes for the last hours,
+  one per half hour before).
+
 ## v0.6.0-beta2 (2026-12-13)
 
 Pre-release: eHYD (Austria) gets its history, its marks and a groundwater class from

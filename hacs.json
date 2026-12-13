@@ -3,7 +3,8 @@
   "country": [
     "DE",
     "FR",
-    "AT"
+    "AT",
+    "NL"
   ],
   "render_readme": true,
   "homeassistant": "2026.7.0"
