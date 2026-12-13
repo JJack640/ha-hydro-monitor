@@ -142,6 +142,8 @@ providers/
 ├── series.py          trends (incl. the 1-hour trend) and 30-day extremes of a
 │                      raw measurement series (shared by PEGELONLINE and Hub'Eau)
 ├── reference.py       a station's own history: percentile table, rank, class
+├── history.py         a station's own collected readings (providers that publish
+│                      only the latest value: eHYD)
 └── niwis/
     ├── api.py         HTTP client and NiwisError (a ProviderError)
     ├── catalog.py     station catalog (cached, sorted by distance)
@@ -150,7 +152,8 @@ providers/
     ├── mapper.py      raw response -> Hydro Monitor models
     └── provider.py    NIWIS_PROVIDER, the definition handed to the registry
 ├── pegelonline/       same layout; see docs/pegelonline_reference.md
-└── hubeau/            same layout; see docs/hubeau_reference.md
+├── hubeau/            same layout; see docs/hubeau_reference.md
+└── ehyd/              same layout; see docs/ehyd_reference.md
 ```
 
 Possible future providers:
@@ -731,7 +734,13 @@ Provider-specific options should remain isolated from generic integration settin
 
 ## Translation Strategy
 
-Hydro Monitor uses Home Assistant translation keys.
+Hydro Monitor uses Home Assistant translation keys. The languages are English,
+German and French (`translations/{en,de,fr}.json`); English is the fallback for every
+other language. The texts that Home Assistant cannot translate by key (device name and
+model, config entry titles, the sensor glossary shown as an attribute) are resolved
+against the configured language in `localization.py` and `sensor_glossary.py`, which
+must hold every supported language; `tests/test_localization.py` guards that the files
+keep the same keys and placeholders.
 
 Translated content includes:
 

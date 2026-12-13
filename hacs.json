@@ -2,7 +2,8 @@
   "name": "Hydro Monitor",
   "country": [
     "DE",
-    "FR"
+    "FR",
+    "AT"
   ],
   "render_readme": true,
   "homeassistant": "2026.7.0"

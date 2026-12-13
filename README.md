@@ -5,7 +5,7 @@
   <img src="https://img.shields.io/github/license/JJack640/ha-hydro-monitor" alt="License">
   <img src="https://img.shields.io/badge/HACS-Compatible-41BDF5.svg" alt="HACS Compatible">
   <img src="https://img.shields.io/badge/Home%20Assistant-2026.7+-41BDF5" alt="Home Assistant">
-  <img src="https://img.shields.io/badge/Coverage-Germany%20%26%20France-41BDF5" alt="Coverage: Germany and France">
+  <img src="https://img.shields.io/badge/Coverage-Germany%2C%20France%20%26%20Austria-41BDF5" alt="Coverage: Germany, France and Austria">
   <a href="https://buymeacoffee.com/JJack640"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-support-FFDD00.svg?logo=buy-me-a-coffee&logoColor=black" alt="Buy me a coffee"></a>
 </p>
 
@@ -13,14 +13,14 @@
   <img src="custom_components/hydro_monitor/brand/icon@2x.png" alt="Hydro Monitor logo" width="160">
 </p>
 
-A modern Home Assistant integration for monitoring groundwater levels and other hydrological measurements from public data providers. **Currently available for Germany and France.**
+A modern Home Assistant integration for monitoring groundwater levels and other hydrological measurements from public data providers. **Currently available for Germany, France and Austria.**
 
 - 📍 Automatic station discovery
 - 🌍 Uses your Home Assistant location to find the nearest stations
-- 🇩🇪 🇫🇷 Germany (NIWIS, PEGELONLINE) and France (Hub'Eau)
+- 🇩🇪 🇫🇷 🇦🇹 Germany (NIWIS, PEGELONLINE), France (Hub'Eau) and Austria (eHYD)
 - 📈 Trend analysis
 - 🩺 Diagnostics & System Health
-- 🌐 English & German
+- 🌐 English, German & French
 - ✅ Available in the Home Assistant Marketplace (formerly HACS)
 
 <p align="center">
@@ -30,7 +30,7 @@ A modern Home Assistant integration for monitoring groundwater levels and other 
 Hydro Monitor is a custom Home Assistant integration for public hydrological data. It is designed to help users discover nearby monitoring stations automatically and add groundwater, water-level, river-discharge, and spring-discharge data without having to know provider-specific station IDs.
 
 > [!IMPORTANT]
-> **Hydro Monitor currently covers Germany and France.** It has three data providers: NIWIS (Niedrigwasserinformationssystem of the Bundesanstalt für Gewässerkunde), which publishes monitoring stations in nearly all German federal states and on the federal waterways, PEGELONLINE of the federal waterways and shipping administration (WSV), which adds the water level and discharge gauges of the federal waterways, including Hamburg, and Hub'Eau, the open data platform of the French water information system, with river gauges and groundwater stations all over France. There are no stations in other countries yet apart from a few gauges on border waters, so if your Home Assistant is located elsewhere the integration will not be useful to you for now. Support for further providers is planned, and Hydro Monitor is under active development.
+> **Hydro Monitor currently covers Germany, France and Austria.** It has four data providers: NIWIS (Niedrigwasserinformationssystem of the Bundesanstalt für Gewässerkunde), which publishes monitoring stations in nearly all German federal states and on the federal waterways, PEGELONLINE of the federal waterways and shipping administration (WSV), which adds the water level and discharge gauges of the federal waterways, including Hamburg, and Hub'Eau, the open data platform of the French water information system, with river gauges and groundwater stations all over France, and eHYD of the Austrian Federal Ministry (BMLUK), with the current readings of the gauges and groundwater stations of the Austrian states. There are no stations in other countries yet apart from a few gauges on border waters, so if your Home Assistant is located elsewhere the integration will not be useful to you for now. Support for further providers is planned, and Hydro Monitor is under active development.
 
 > [!NOTE]
 > **Current status:** Beta (`v0.5.0`) – recommended for general use; feedback still welcome.
@@ -38,7 +38,7 @@ Hydro Monitor is a custom Home Assistant integration for public hydrological dat
 ## Features
 
 - Native Home Assistant integration
-- Three data providers in one station list: NIWIS and PEGELONLINE (Germany), Hub'Eau (France)
+- Four data providers in one station list: NIWIS and PEGELONLINE (Germany), Hub'Eau (France), eHYD (Austria)
 - Automatic station discovery based on your Home Assistant location
 - Manual station search by name, across all stations nationwide (also French groundwater stations, from anywhere)
 - Groundwater level monitoring
@@ -64,7 +64,7 @@ Hydro Monitor is a custom Home Assistant integration for public hydrological dat
 - Example Lovelace dashboards (English and German) for every measurement type, including historical range comparison in the history graph
 - Built-in diagnostics download
 - Home Assistant System Health support
-- English and German translations
+- English, German and French translations (the integration, device names and the explanations of the sensors follow your Home Assistant language; any other language shows English)
 - HACS- and Marketplace-compatible repository structure
 - Automatic updates via DataUpdateCoordinator
 
@@ -76,7 +76,7 @@ Hydro Monitor should become the central hydrological data integration for Home A
 
 **Current release:** `v0.5.0`
 
-Hydro Monitor currently supports three public hydrological data services: NIWIS and PEGELONLINE, which cover Germany, and Hub'Eau, which covers France.
+Hydro Monitor currently supports four public hydrological data services: NIWIS and PEGELONLINE, which cover Germany, Hub'Eau, which covers France, and eHYD, which covers Austria.
 
 The architecture is provider-based and designed to support additional national and regional hydrological services without requiring changes to the Home Assistant integration itself.
 
@@ -86,6 +86,7 @@ The architecture is provider-based and designed to support additional national a
 |---|---|---|---|
 | NIWIS | Germany (nearly all federal states and the federal waterways) | Beta | Groundwater level, water level, discharge, spring discharge (daily values, official low-water classification and statistics) |
 | PEGELONLINE | Germany's federal waterways, including Hamburg and the tidal gauges | Beta | Water level and discharge every 15 minutes (some gauges every minute), position against mean low and high water |
+| eHYD | Austria (about 300 gauges and 230 groundwater stations of the Austrian states) | Beta | Discharge, water level and groundwater level as published by the states (gauges every 5 to 15 minutes with about an hour's delay, groundwater once a day); the service only has the current value, so trends and 30-day extremes are built from the readings the entry collects itself; CC BY 4.0 |
 | Hub'Eau | France (river gauges and the groundwater stations with real-time data) | Beta | Water level and discharge, typically every 10 to 15 minutes (shown in cm and m³/s), groundwater level (hourly, mostly updated daily) with depth below ground surface; Licence Ouverte (Etalab) |
 
 Additional providers may be added later without changing the core integration architecture.
@@ -138,11 +139,11 @@ After installation:
 1. Open **Settings → Devices & Services**.
 2. Add **Hydro Monitor**.
 3. Select the desired measurement type.
-4. Hydro Monitor automatically discovers the nearest monitoring stations of all data providers using your Home Assistant location, as one list sorted by distance. Each entry names its source. Stations exist in Germany and France only, so elsewhere the nearest one is far away. Stations farther away than the list reaches (e.g. French groundwater from Munich) are found with the **Search** entry at the end of the list.
+4. Hydro Monitor automatically discovers the nearest monitoring stations of all data providers using your Home Assistant location, as one list sorted by distance. Each entry names its source. Stations exist in Germany, France and Austria only, so elsewhere the nearest one is far away. Stations farther away than the list reaches (e.g. French groundwater from Munich) are found with the **Search** entry at the end of the list.
 5. Select a station.
 6. The integration creates all available sensors automatically.
 
-### NIWIS, PEGELONLINE or Hub'Eau?
+### NIWIS, PEGELONLINE, Hub'Eau or eHYD?
 
 Many gauges on the federal waterways (for example Kaub on the Rhine) are in both services and appear twice in the list, once per source. You can add both.
 
@@ -158,6 +159,8 @@ Hub'Eau has no overlap with the two German services. Its entries get the same ra
 The **station history** (percentile and class) is calculated by Hydro Monitor from the station's validated daily values: values that are not pre-validated or validated, or that the producer calls doubtful, are left out, and a station needs at least three years of them. It is downloaded in the background after the entry is added (a few seconds) and renewed monthly. Some stations have none (the discharge of the Rhine at Strasbourg is mostly doubtful): the sensors then say why in their attributes. It is not a flood warning; see [Vigicrues](https://www.vigicrues.gouv.fr/).
 
 If Hub'Eau does not answer, French gauges take the same measurements from Vigicrues, the producer of that data (the entry's quality attribute says so). This relies on an undocumented Vigicrues service and is a fallback only. The data are published under the [Licence Ouverte (Etalab)](https://www.etalab.gouv.fr/licence-ouverte-open-licence/), which asks for the source to be named: it is shown on every entry (device manufacturer and licence sensor). Details: [`docs/hubeau_reference.md`](docs/hubeau_reference.md).
+
+eHYD (Austria) publishes only the **current value** of each station, so it has no history of its own to calculate from. Each eHYD entry therefore collects its own: a new entry shows the value and the age of the measurement at once, the 1-day trend appears after about two days, the 7-day trend after about eight, and the "30-day" low and high grow to 30 days (gaps while Home Assistant is off stay gaps; the attribute `sample_count` shows how many readings there are). There is no 1-hour trend. Groundwater stations report once a day. The data are published by the Austrian Federal Ministry (BMLUK) from the states' hydrographic services under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the ministry and the state service are named on every entry (device manufacturer and licence sensor), and the state's own page is linked as the source. A station that has not transmitted lately is marked `stale`. Details: [`docs/ehyd_reference.md`](docs/ehyd_reference.md).
 
 PEGELONLINE entries get only the sensors a raw measurement series can fill: the value, the trends, the 30-day low and high, the age of the measurement and the position against mean low and high water. On PEGELONLINE entries the trends compare the mean of the last 24 hours with the mean of the day (week) before, so the tide of tidal gauges (Elbe, Weser, Ems, coast) does not drown them; the 30-day low and high are the raw extremes and show the full tidal range.
 

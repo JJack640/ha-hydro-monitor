@@ -4,6 +4,48 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+**eHYD (Austria) as a fourth data provider**, for gauges and groundwater. Existing
+NIWIS, PEGELONLINE and Hub'Eau entries are unchanged.
+
+### Added
+
+- eHYD, the current readings of the Austrian hydrographic services as published by the
+  Federal Ministry (BMLUK) under CC BY 4.0:
+  - **discharge, water level and groundwater level** of about 300 gauges and 230
+    groundwater stations, found by distance (there is no radius, so Austrian stations are
+    among the nearest from Munich or Salzburg) or by name, river or state. Only stations
+    with a recent value are offered. Lakes report their level in m ü.A, other gauges in
+    cm.
+  - The service only knows the **current value**, so each entry collects its own history
+    (kept in Home Assistant's storage, at most 31 days) and calculates the 1-day and
+    7-day trends and the 30-day low and high from it. A new entry shows the value and
+    its age at once; the 1-day trend appears after about two days, the 7-day trend after
+    about eight. There is no 1-hour trend.
+  - The ministry and the state service are named on every entry (device manufacturer,
+    licence sensor), the state's own page is the source link, and a groundwater station
+    that has not transmitted lately is marked `stale`.
+- `docs/ehyd_reference.md`, the capture tool `tools/ehyd_discovery.py` (real answers in
+  `ehyd_inventory/`) and the on-demand contract check `python -m tools.ehyd_contract_check`
+  (fields, units, magnitudes, positions, that the service is not stalled, and the station
+  filter).
+- `providers/history.py`: a station's own history of readings, for providers that publish
+  only the latest value.
+
+- **French translation**: the setup dialog, the sensor names and states, the device
+  names and models, the config entry titles and the explanations of the sensors
+  (`description` attribute) follow a Home Assistant set to French
+  (`translations/fr.json`, `localization.py`, `sensor_glossary.py`). Home Assistant
+  languages other than English, German and French still show English. Tests keep the
+  three translation files on the same keys and placeholders.
+
+### Changed
+
+- The README and `hacs.json` say "Germany, France and Austria".
+
+---
+
 ## v0.5.0 (2026-12-10)
 
 First stable release with **Hub'Eau (France) as a third data provider**, for river
