@@ -5,12 +5,24 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from custom_components.hydro_monitor.models import HydroMeasurementType
+from custom_components.hydro_monitor.providers import series
 from custom_components.hydro_monitor.providers.rws import mapper
 from tests import rws_fixtures as fixtures
 
 LEVEL = HydroMeasurementType.WATER_LEVEL
 DISCHARGE = HydroMeasurementType.DISCHARGE
 NOW = fixtures.CAPTURED_AT
+
+
+@pytest.fixture(autouse=True)
+def captured_clock(monkeypatch):
+    """Judge the age of the captured readings at the time they were taken.
+
+    The 1-hour trend needs a reading of the last three hours, which the
+    captures stop being soon after the day they were made.
+    """
+    monkeypatch.setattr(series, "_now", lambda: NOW)
+    monkeypatch.setattr(mapper, "_now", lambda: NOW)
 
 
 def _groups(code: str, kind: str) -> list[dict]:
